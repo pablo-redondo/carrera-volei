@@ -310,31 +310,6 @@ body:not(:has(#ficha:not(.oculto))) .progreso-carrera { display: none; }
 body:has(.panel-creacion-wizard) .pie {
   display: none;
 }
-/* En escritorio, con la partida en marcha, el marco de la app (cabecera,
-   ficha, trayectoria) se ancla a la ventana y solo hace scroll el panel de
-   turno: antes toda la página se alargaba hacia abajo con cada decisión —
-   ver captura de "fin de temporada" — dejando la trayectoria a medio
-   desplazar y el botón de continuar fuera de la vista. */
-@media (min-width: 901px) {
-  body:has(#ficha:not(.oculto)) {
-    height: 100dvh;
-    overflow: hidden;
-  }
-  body:has(#ficha:not(.oculto)) .contenido {
-    height: calc(100dvh - 65px);
-    max-height: calc(100dvh - 65px);
-    overflow: hidden;
-  }
-  body:has(#ficha:not(.oculto)) .pie {
-    display: none;
-  }
-  body:has(#ficha:not(.oculto)) .columna-juego {
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-    padding-right: 2px;
-  }
-}
 .columna-juego {
   display: flex;
   flex-direction: column;
@@ -2716,7 +2691,6 @@ body.modal-abierto { overflow: hidden; }
   .club-fila-chips, .club-fila-nombre, .club-liga { padding-right: 0; }
   .club-fila-nombre b { font-size: 1.3rem; }
   .club-marca { right: -40px; opacity: .13; }
-  .tira-atributos { grid-template-columns: repeat(4, 1fr); }
   .opciones-grid { grid-template-columns: 1fr; }
   .oc-titulo { min-height: 0; }
 }
@@ -3252,3 +3226,371 @@ body.modal-abierto { overflow: hidden; }
 /* Atributos: ocupan el resto y sus filas crecen para llenarlo. */
 .atributos-seccion { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .atributos-seccion .grid-atributos-sliders { flex: 1 1 auto; min-height: 0; }
+
+
+/* ==================================================================
+   PARTIDA SIN SCROLL · MARCO FIJO
+   Con la partida en marcha (y en el balance final) la app ocupa justo la
+   ventana: ni la página ni la columna de juego se desplazan. Cada pantalla
+   es un único panel que llena el hueco que le queda: cabecera arriba,
+   cuerpo que crece y acciones ancladas abajo. Si aun así el contenido no
+   cupiera, ui.js lo reduce con zoom (ver encajar()).
+   ================================================================== */
+body.marco-fijo { height: 100dvh; min-height: 0; overflow: hidden; }
+body.marco-fijo #app { height: 100dvh; min-height: 0; }
+body.marco-fijo .pie { display: none; }
+body.marco-fijo .contenido {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 12px 14px 14px;
+  gap: 12px;
+  grid-template-rows: minmax(0, 1fr);
+}
+body.marco-fijo .columna-juego { min-height: 0; overflow: hidden; gap: 10px; }
+body.marco-fijo .ficha { flex-shrink: 0; }
+body.marco-fijo .pantalla { flex: 1 1 0; min-height: 0; gap: 0; }
+/* Alto natural del panel, con el hueco libre como tope: en pantallas altas
+   no se estira (tarjetas gigantes y huecos dentro) y en las bajas se ciñe
+   al espacio y encajar() reduce el contenido. */
+body.marco-fijo .pantalla > * { flex: 0 1 auto; min-height: 0; }
+.desborda { overflow-y: auto !important; }
+
+/* --- esqueleto común de los paneles de partida --- */
+.panel-juego {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  container: panel / inline-size;
+}
+.panel-juego > * { flex-shrink: 0; }
+.panel-juego .panel-cabecera { margin-bottom: 0; align-items: flex-start; }
+.panel-juego .panel-cabecera .eyebrow { margin-bottom: 5px; }
+.panel-juego .opciones,
+.panel-juego .chips,
+.panel-juego .stats-grid,
+.panel-juego .vitrina { margin-top: 0; }
+.panel-sub { margin: 5px 0 0; font-size: .9rem; line-height: 1.45; }
+.panel-cuerpo { flex: 1 0 auto; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cuerpo-centrado { justify-content: center; }
+.panel-acciones { gap: 8px; }
+.panel-acciones > button.principal { width: 100%; }
+.bloque-titulo {
+  margin: 0;
+  font-family: var(--fuente-display);
+  font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--texto-tenue);
+}
+
+/* --- ficha compacta --- */
+body.marco-fijo .ficha { position: relative; padding: 10px; }
+.ficha-inferior {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.ficha-inferior .ficha-datos { margin-top: 0; }
+.ficha-inferior .dato { padding: 6px 4px; }
+.ficha-inferior .vitrina-mini {
+  margin-top: 0; min-height: 0;
+  padding: 4px 10px;
+  flex-wrap: nowrap; overflow: hidden;
+}
+.vitrina-mas {
+  font-family: var(--fuente-display);
+  font-size: .8rem; font-weight: 700;
+  color: var(--oro);
+}
+.ficha .tira-atributos { margin-top: 8px; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.ficha .attr-mini { padding: 4px 2px; }
+.ficha-acciones-movil, .btn-cerrar-capa { display: none; }
+
+/* --- trayectoria: las 23 filas reparten el alto disponible --- */
+.tabla-envoltorio-tray > table.tabla-trayectoria { height: 100%; }
+table.tabla-trayectoria td { height: 22px; }
+body.marco-fijo .tabla-envoltorio-tray { overflow: hidden; }
+
+/* --- entrenamiento: tarjetas que llenan el panel --- */
+.panel-entreno .rejilla-entreno {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: 10px;
+  margin-top: 0;
+}
+.panel-entreno .ficha-entreno { min-height: 96px; padding: 10px 6px; }
+.panel-entreno .ficha-entreno.ancha { min-height: 58px; padding: 10px 16px; }
+@container panel (max-width: 420px) {
+  .panel-entreno .rejilla-entreno { gap: 7px; }
+  .panel-entreno .ficha-nombre { font-size: .6rem; letter-spacing: .03em; }
+  .panel-entreno .ficha-icono .ico { width: 24px; height: 24px; }
+  .panel-entreno .ficha-valor { font-size: 1.2rem; }
+}
+
+/* --- evento: dos tarjetas lado a lado que ocupan el alto libre --- */
+.narrativa-evento { margin: 0; font-size: .95rem; line-height: 1.6; }
+.panel-evento .opciones-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+.panel-evento .opcion-card { gap: 8px; padding: 12px; }
+.panel-evento .oc-titulo { min-height: 2.3em; }
+.panel-evento .oc-arte { flex: 1 0 auto; height: 84px; }
+/* Estrecho: una tarjeta por fila, sin ilustración, título a la izquierda. */
+@container panel (max-width: 459px) {
+  .panel-evento .opciones-grid { grid-template-columns: minmax(0, 1fr); }
+  .panel-evento .opcion-card { justify-content: center; text-align: left; }
+  .panel-evento .oc-titulo { min-height: 0; justify-content: flex-start; font-size: 1rem; }
+  .panel-evento .oc-arte { display: none; }
+}
+
+/* --- desenlace --- */
+.panel-desenlace .desenlace { margin: 0; }
+
+/* --- resumen de temporada --- */
+.panel-resumen .panel-cuerpo { gap: 10px; }
+.panel-resumen .narrativa.destacada { margin: 0; padding: 9px 14px; font-size: .9rem; line-height: 1.5; }
+.panel-resumen .vitrina { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.panel-resumen .vitrina-pieza { padding: 8px 12px; gap: 12px; }
+.panel-resumen .chips { gap: 6px; }
+.panel-resumen .chip { padding: 6px 11px; }
+.panel-resumen .stats-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.panel-resumen .stats-grid.stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.panel-resumen .stat-tile { padding: 11px 8px 10px; }
+.finanzas-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.finanzas-rotulo {
+  font-family: var(--fuente-display);
+  font-size: .64rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--texto-tenue);
+}
+.finanzas-evento { flex: 1 1 220px; font-size: .8rem; line-height: 1.45; color: var(--texto-medio); }
+.finanzas-evento .positivo { color: var(--verde); }
+.finanzas-evento .negativo { color: var(--rojo); }
+@container panel (max-width: 420px) {
+  .panel-resumen .stats-grid { gap: 6px; }
+  .panel-resumen .stat-tile { padding: 8px 4px 7px; }
+  .panel-resumen .stat-valor { font-size: 1.45rem; }
+  .panel-resumen .stat-label { font-size: .56rem; letter-spacing: .04em; }
+  .panel-resumen .narrativa.destacada { font-size: .84rem; padding: 8px 12px; }
+  .panel-resumen .vitrina { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .panel-resumen .vitrina-pieza { padding: 6px 8px; gap: 8px; }
+  .panel-resumen .vitrina-pieza .trofeo { width: 36px; height: 36px; }
+  .panel-resumen .vitrina-txt b { font-size: .8rem; }
+  .panel-resumen .vitrina-txt span { font-size: .66rem; }
+  .panel-resumen .chip { padding: 5px 9px; font-size: .72rem; }
+  .panel-resumen .panel-cabecera .emblema-liga { width: 36px; height: auto; }
+}
+
+/* --- convocatoria --- */
+.panel-convocatoria .narrativa.destacada { margin: 0; }
+
+/* --- fichajes: ofertas en una sola fila cada una --- */
+.panel-fichajes .lista-ofertas { gap: 8px; }
+.panel-fichajes button.opcion.oferta {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: 0;
+  padding: 9px 14px 9px 16px;
+}
+.panel-fichajes .oferta-salario {
+  grid-column: auto;
+  flex-direction: column; align-items: flex-end; gap: 1px;
+  padding-top: 0; margin-top: 0; border-top: none;
+}
+.panel-fichajes .detalle-opcion { margin-top: 2px; }
+.panel-fichajes .oferta .chip { margin-left: 7px; padding: 2px 8px; font-size: .66rem; vertical-align: 1px; }
+.panel-fichajes .oferta .chip .ico { width: 12px; height: 12px; }
+.opcion-retiro { min-height: 0; padding: 10px 16px 10px 20px; }
+.opcion-retiro .detalle-opcion { margin-top: 2px; }
+@container panel (max-width: 420px) {
+  .panel-fichajes button.opcion.oferta { gap: 10px; padding: 8px 10px 8px 12px; }
+  .panel-fichajes .oferta .escudo { width: 34px; height: auto; }
+  .panel-fichajes .titulo-opcion { font-size: .86rem; }
+  .panel-fichajes .detalle-opcion { font-size: .72rem; }
+  .panel-fichajes .oferta-salario b { font-size: .88rem; }
+  .panel-fichajes .oferta-salario span { display: none; }
+}
+
+/* --- balance final (retiro) --- */
+.panel-retiro { gap: 10px; }
+.retiro-hero {
+  position: relative;
+  display: flex; align-items: center; gap: 16px;
+  padding: 14px 18px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--borde);
+  background:
+    radial-gradient(520px 220px at 20% -30%, rgba(255, 107, 26, .3), transparent 70%),
+    linear-gradient(168deg, #1b2334, #0d131d 70%);
+  overflow: hidden;
+}
+.retiro-hero .franjas {
+  position: absolute; top: -30px; right: -40px;
+  width: 200px; height: 160px;
+  display: flex; gap: 10px;
+  transform: skewX(-20deg);
+  opacity: .35;
+  pointer-events: none;
+}
+.retiro-hero .franjas i { flex: 1; border-radius: 2px; background: linear-gradient(180deg, rgba(255, 107, 26, .85), transparent 78%); }
+.retiro-hero > *:not(.franjas) { position: relative; }
+.retiro-hero .trofeo-hero { flex-shrink: 0; width: 54px; height: 54px; }
+.retiro-hero-txt { min-width: 0; }
+.retiro-hero .eyebrow { margin-bottom: 3px; }
+.retiro-hero .legado-titulo { font-size: clamp(1.35rem, 3vw, 2rem); line-height: 1.05; }
+.retiro-hero p { margin: 5px 0 0; font-size: .86rem; line-height: 1.5; color: var(--texto-medio); }
+.retiro-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 10px;
+}
+.retiro-stats { grid-column: 1 / -1; }
+.retiro-bloque {
+  display: flex; flex-direction: column; gap: 8px;
+  min-width: 0;
+  padding: 11px 12px;
+  border-radius: var(--r-md);
+  background: var(--panel-2);
+  border: 1px solid var(--borde);
+}
+.retiro-stats .stats-grid { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 7px; }
+.retiro-stats .stat-tile { padding: 8px 6px 7px; }
+.retiro-stats .stat-valor { font-size: 1.6rem; }
+.vitrina-retiro { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.vitrina-retiro .vitrina-pieza { padding: 6px 10px; gap: 10px; }
+.vitrina-retiro .vitrina-txt b { font-size: .86rem; }
+.vitrina-retiro .vitrina-txt span { font-size: .7rem; }
+.vitrina-veces { font-style: normal; color: var(--oro); -webkit-text-fill-color: var(--oro); }
+.clubes-lista {
+  list-style: none; margin: 0; padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+}
+.club-etapa {
+  display: flex; align-items: center; gap: 8px;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+  background: var(--panel-3);
+  border: 1px solid var(--borde);
+}
+.club-etapa-txt { display: flex; flex-direction: column; min-width: 0; }
+.club-etapa-txt b { font-size: .78rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.club-etapa-txt span { font-size: .66rem; color: var(--texto-tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container panel (max-width: 640px) {
+  .retiro-rejilla { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .retiro-hero { padding: 12px 14px; gap: 12px; }
+  .retiro-hero .trofeo-hero { width: 42px; height: 42px; }
+  .retiro-stats .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .retiro-stats .stat-valor { font-size: 1.3rem; }
+  .retiro-stats .stat-label { font-size: .56rem; letter-spacing: .04em; }
+  .retiro-bloque { padding: 9px 10px; gap: 6px; }
+  .vitrina-retiro { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .vitrina-retiro .vitrina-txt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vitrina-retiro .trofeo { width: 30px; height: 30px; }
+  /* Clubes: solo escudo y nombre, en tres columnas. */
+  .clubes-lista { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 4px; }
+  .club-etapa { padding: 4px 6px; gap: 6px; }
+  .club-etapa .escudo { width: 20px; height: auto; }
+  .club-etapa-txt b { font-size: .7rem; }
+  .club-etapa-txt span { display: none; }
+}
+@container panel (max-width: 440px) {
+  .retiro-hero p { display: none; }
+}
+
+/* ============ MÓVIL: tira de ficha + capas a pantalla completa ============ */
+@media (max-width: 779px) {
+  body.marco-fijo .contenido { display: flex; flex-direction: column; padding: 8px 10px 10px; gap: 8px; }
+  body.marco-fijo .columna-juego { flex: 1 1 0; gap: 8px; }
+  body.marco-fijo .panel-juego { padding: 13px 13px; gap: 10px; }
+  body.marco-fijo .panel h2 { font-size: 1.12rem; }
+
+  /* Ficha reducida a una tira: valoración, club, edad y ahorros. */
+  body.marco-fijo .ficha:not(.expandida) {
+    display: flex; align-items: stretch; gap: 8px;
+    padding: 6px;
+  }
+  body.marco-fijo .ficha:not(.expandida) .ficha-superior { flex: 1 1 auto; min-width: 0; flex-direction: row; gap: 7px; }
+  body.marco-fijo .ficha:not(.expandida) .ovr-caja { width: 46px; flex-direction: column; gap: 0; padding: 0; }
+  body.marco-fijo .ficha:not(.expandida) .ovr-num { font-size: 1.55rem; }
+  body.marco-fijo .ficha:not(.expandida) .ovr-lbl { font-size: .5rem; }
+  body.marco-fijo .ficha:not(.expandida) .club-banner { padding: 6px 9px; gap: 3px; justify-content: center; }
+  body.marco-fijo .ficha:not(.expandida) .club-fila-chips,
+  body.marco-fijo .ficha:not(.expandida) .club-liga,
+  body.marco-fijo .ficha:not(.expandida) .ficha-inferior,
+  body.marco-fijo .ficha:not(.expandida) .tira-atributos { display: none; }
+  body.marco-fijo .ficha:not(.expandida) .club-fila-nombre { gap: 6px; }
+  body.marco-fijo .ficha:not(.expandida) .club-fila-nombre .escudo { width: 20px; height: auto; }
+  body.marco-fijo .ficha:not(.expandida) .club-fila-nombre b { font-size: 1.02rem; }
+  body.marco-fijo .ficha:not(.expandida) .club-meta { position: static; gap: 12px; margin: 0; }
+  body.marco-fijo .ficha:not(.expandida) .club-meta span { flex-direction: row; align-items: baseline; gap: 4px; }
+  body.marco-fijo .ficha:not(.expandida) .club-meta b { font-size: .86rem; }
+  .ficha-acciones-movil { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+  .btn-capa {
+    flex: 1;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 0 10px;
+    font-family: inherit; font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--texto);
+    background: var(--panel-2);
+    border: 1px solid var(--borde-fuerte);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+  }
+  .btn-capa .ico { width: 14px; height: 14px; color: var(--naranja); }
+  .ficha.expandida .ficha-acciones-movil { display: none; }
+
+  /* Capas: ficha completa o trayectoria, por encima de todo. */
+  body.marco-fijo .ficha.expandida,
+  body.marco-fijo .trayectoria.abierta {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex; flex-direction: column;
+    max-height: none;
+    border-radius: 0;
+    border: none;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    background: var(--bg);
+    animation: aparecer .25s var(--ease) both;
+  }
+  body.marco-fijo .ficha.expandida { gap: 10px; }
+  .ficha.expandida .ficha-inferior,
+  .ficha.expandida .tira-atributos { margin-top: 0; }
+  .ficha.expandida .tira-atributos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .ficha.expandida .attr-mini { padding: 8px 2px; }
+  .ficha.expandida .ficha-inferior { grid-template-columns: minmax(0, 1fr); }
+  .ficha.expandida .vitrina-mini { min-height: 40px; }
+  body.marco-fijo .trayectoria:not(.abierta) { display: none; }
+  body.marco-fijo .trayectoria.abierta { padding-left: 0; padding-right: 0; }
+  .ficha.expandida .btn-cerrar-capa,
+  .trayectoria.abierta .btn-cerrar-capa {
+    display: block;
+    flex-shrink: 0;
+    min-height: 46px;
+    margin-top: auto;
+    font-family: inherit; font-size: .9rem; font-weight: 800;
+    color: var(--texto);
+    background: var(--panel-2);
+    border: 1px solid var(--borde-fuerte);
+    border-radius: var(--r-md);
+    cursor: pointer;
+  }
+  .trayectoria.abierta .btn-cerrar-capa { order: 10; margin: 10px 12px 0; }
+}
+@media (max-width: 359px) {
+  .btn-capa span { display: none; }
+}
+/* La ficha y la trayectoria ocultas (portada, creación, balance final)
+   mandan sobre cualquier regla de la tira móvil o de las capas. */
+#ficha.oculto, #trayectoria.oculto { display: none !important; }
