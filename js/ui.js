@@ -63,12 +63,87 @@ function animarContadores(raiz) {
   });
 }
 
+/* ================= ENCAJE SIN SCROLL =================
+   Con la partida en marcha la app ocupa exactamente la ventana: ni la página
+   ni la columna de juego se desplazan nunca. El maquetado de cada pantalla ya
+   está pensado para caber, pero el contenido varía (textos de evento largos,
+   varios trofeos, cinco ofertas…), así que como red de seguridad la pantalla
+   se reduce con `zoom` justo lo necesario para que quepa entera. `zoom`, a
+   diferencia de transform: scale, recoloca el contenido al nuevo tamaño, así
+   que no deja huecos ni corta nada. */
+const ZOOM_MINIMO = 0.62;
+
+/* Alto que pide el contenido, en las mismas unidades que clientHeight. Se
+   mide con offsetTop/offsetHeight de los hijos directos (que no incluyen
+   las animaciones de entrada con transform) en vez de con scrollHeight. */
+function altoNecesario(raiz) {
+  let fondo = 0;
+  for (const hijo of raiz.children) {
+    if (hijo.offsetParent !== raiz) continue;
+    const margen = parseFloat(getComputedStyle(hijo).marginBottom) || 0;
+    fondo = Math.max(fondo, hijo.offsetTop + hijo.offsetHeight + margen);
+  }
+  return fondo + (parseFloat(getComputedStyle(raiz).paddingBottom) || 0);
+}
+
+function encajar(raiz, medir = altoNecesario) {
+  if (!raiz || !raiz.isConnected) return;
+  raiz.style.zoom = "";
+  raiz.classList.remove("desborda");
+  if (!document.body.classList.contains("marco-fijo")) return;
+  let z = 1;
+  for (let i = 0; i < 6; i++) {
+    const disponible = raiz.clientHeight;
+    const necesario = medir(raiz);
+    if (!disponible || necesario <= disponible + 1) return;
+    z = Math.max(ZOOM_MINIMO, Math.floor((z * disponible / necesario) * 1000) / 1000);
+    raiz.style.zoom = String(z);
+    if (z === ZOOM_MINIMO) break;
+  }
+  // Último recurso: si ni al mínimo cabe, mejor desplazar dentro que cortar.
+  if (medir(raiz) > raiz.clientHeight + 1) raiz.classList.add("desborda");
+}
+
+/* La trayectoria tiene un único hijo flexible (la tabla), así que lo que
+   cuenta es el alto natural de la tabla más el resto de la columna. */
+function altoTrayectoria(raiz) {
+  const env = raiz.querySelector(".tabla-envoltorio-tray");
+  const tabla = env && env.querySelector("table");
+  if (!tabla) return altoNecesario(raiz);
+  return raiz.clientHeight - env.clientHeight + tabla.offsetHeight;
+}
+
+function encajarTodo() {
+  encajar($pantalla().firstElementChild);
+  encajar($trayectoria(), altoTrayectoria);
+}
+
+let encajePendiente = 0;
+function programarEncaje() {
+  cancelAnimationFrame(encajePendiente);
+  encajePendiente = requestAnimationFrame(encajarTodo);
+}
+
+/* Activa o desactiva el marco fijo (partida en curso o balance final). */
+function marcoFijo(activo) {
+  document.body.classList.toggle("marco-fijo", activo);
+  if (!activo) cerrarCapasMovil();
+}
+
+function cerrarCapasMovil() {
+  $ficha().classList.remove("expandida");
+  $trayectoria().classList.remove("abierta");
+  document.body.classList.remove("capa-abierta");
+}
+
 /* Pinta una pantalla nueva: sube arriba, inserta el HTML y lanza las animaciones. */
 function pintarPantalla(html) {
   irArriba();
   const el = $pantalla();
   el.innerHTML = html;
   animarContadores(el);
+  cerrarCapasMovil();
+  encajarTodo();
   return el;
 }
 
@@ -81,9 +156,11 @@ function renderSidebar(jugador, opts = {}) {
     el.classList.add("oculto");
     el.innerHTML = "";
     $cabeceraOverall().textContent = "";
+    marcoFijo(false);
     return;
   }
   el.classList.remove("oculto");
+  marcoFijo(true);
 
   const overall = opts.overallOverride ?? calcularOverall(jugador);
   const etiquetaOverall = opts.etiquetaOverall ?? "OVR";
@@ -99,11 +176,15 @@ function renderSidebar(jugador, opts = {}) {
 
   // Vitrina: una silueta por título, o el aviso de vitrina vacía.
   const piezas = [
-    ...jugador.titulos.map((t) => trofeoSvg(t.tipo, 34)),
-    ...jugador.torneosInternacionales.filter((t) => /oro|plata|bronce/i.test(t.resultado)).map((t) => trofeoSvg(t.resultado, 34)),
+    ...jugador.titulos.map((t) => trofeoSvg(t.tipo, 26)),
+    ...jugador.torneosInternacionales.filter((t) => /oro|plata|bronce/i.test(t.resultado)).map((t) => trofeoSvg(t.resultado, 26)),
   ];
+  // La vitrina comparte fila con los datos y no puede crecer: a partir de
+  // cierto número de piezas se resume el resto con un contador.
+  const VISIBLES = 6;
+  const resto = piezas.length - VISIBLES;
   const vitrina = piezas.length
-    ? `<div class="vitrina-mini">${piezas.join("")}</div>`
+    ? `<div class="vitrina-mini">${piezas.slice(0, VISIBLES).join("")}${resto > 0 ? `<span class="vitrina-mas">+${resto}</span>` : ""}</div>`
     : `<div class="vitrina-mini vacia">${trofeoSvg("liga", 30)}<span>Vitrina vacía</span></div>`;
 
   el.innerHTML = `
@@ -132,9 +213,12 @@ function renderSidebar(jugador, opts = {}) {
       </div>
     </div>
 
-    <div class="ficha-datos">
-      ${datos.map(([icono, lbl, val]) => `
-        <span class="dato"><i>${lbl}</i><b>${ico(icono)} ${val.toLocaleString("es-ES")}</b></span>`).join("")}
+    <div class="ficha-inferior">
+      <div class="ficha-datos">
+        ${datos.map(([icono, lbl, val]) => `
+          <span class="dato"><i>${lbl}</i><b>${ico(icono)} ${val.toLocaleString("es-ES")}</b></span>`).join("")}
+      </div>
+      ${vitrina}
     </div>
 
     <div class="tira-atributos">
@@ -147,10 +231,31 @@ function renderSidebar(jugador, opts = {}) {
       }).join("")}
     </div>
 
-    ${vitrina}
+    <!-- Solo en móvil: la ficha queda reducida a una tira y estos botones
+         abren la ficha completa o la trayectoria como capa a pantalla
+         completa, para que la decisión de turno tenga todo el alto. -->
+    <div class="ficha-acciones-movil">
+      <button type="button" class="btn-capa" data-capa="ficha">${ico("fisico")}<span>Ficha</span></button>
+      <button type="button" class="btn-capa" data-capa="trayectoria">${ico("partido")}<span>Trayectoria</span></button>
+    </div>
+    <button type="button" class="btn-cerrar-capa" data-cerrar-capa aria-label="Cerrar ficha">✕ <span>Volver a la partida</span></button>
   `;
 
+  el.querySelectorAll("[data-capa]").forEach((btn) => {
+    btn.onclick = () => abrirCapaMovil(btn.dataset.capa);
+  });
+  el.querySelector("[data-cerrar-capa]").onclick = cerrarCapasMovil;
+
   $cabeceraOverall().innerHTML = `${escapar(etiquetaOverall)} <b>${overall}</b>`;
+  programarEncaje();
+}
+
+function abrirCapaMovil(cual) {
+  cerrarCapasMovil();
+  if (cual === "ficha") $ficha().classList.add("expandida");
+  else $trayectoria().classList.add("abierta");
+  document.body.classList.add("capa-abierta");
+  if (cual !== "ficha") encajar($trayectoria(), altoTrayectoria);
 }
 
 /* ================= TRAYECTORIA (columna derecha) =================
@@ -226,6 +331,7 @@ function renderTrayectoria(jugador) {
         <tbody>${filas.join("")}</tbody>
       </table>
     </div>
+    <button type="button" class="btn-cerrar-capa" data-cerrar-capa aria-label="Cerrar trayectoria">✕ <span>Volver a la partida</span></button>
     <div class="tray-pie">
       <span class="club-celda">${ico("seleccion")}<span class="club-nom">${banderaSvg(jugador.paisId, 18)} ${escapar(paisJugador.nombre)}</span></span>
       <span class="tray-pie-datos">
@@ -234,6 +340,8 @@ function renderTrayectoria(jugador) {
       </span>
     </div>
   `;
+  el.querySelector("[data-cerrar-capa]").onclick = cerrarCapasMovil;
+  programarEncaje();
 }
 
 function actualizarCabeceraTemporada(jugador, temporadaNum) {
@@ -983,15 +1091,15 @@ function renderEntrenamiento(jugador, cb) {
   `).join("");
 
   pintarPantalla(`
-    <div class="panel">
+    <div class="panel panel-juego panel-entreno">
       <div class="panel-cabecera">
         <div>
           <span class="eyebrow">Pretemporada</span>
           <h2>${jugador.edad} años · ${escapar(jugador.club.nombre)}</h2>
+          <p class="narrativa panel-sub">¿En qué centras tu preparación esta temporada?</p>
         </div>
       </div>
-      <p class="narrativa">¿En qué centras tu preparación esta temporada?</p>
-      <div class="rejilla-entreno">
+      <div class="rejilla-entreno panel-cuerpo" style="--cols:${Math.ceil(entrenables.length / 2)}">
         ${opciones}
         <button class="ficha-entreno ancha" data-foco="descanso" style="--i:${entrenables.length}">
           <span class="ficha-icono">${ico("descanso")}</span>
@@ -1074,11 +1182,15 @@ function renderEvento(jugador, evento, titulo, cb) {
   }).join("");
 
   pintarPantalla(`
-    <div class="panel">
-      <span class="eyebrow">${escapar(titulo)}</span>
-      <h2>Tienes que decidir</h2>
-      <p class="narrativa">${evento.texto(jugador)}</p>
-      <div class="opciones-grid">${opciones}</div>
+    <div class="panel panel-juego panel-evento">
+      <div class="panel-cabecera">
+        <div>
+          <span class="eyebrow">${escapar(titulo)}</span>
+          <h2>Tienes que decidir</h2>
+        </div>
+      </div>
+      <p class="narrativa narrativa-evento">${evento.texto(jugador)}</p>
+      <div class="opciones-grid panel-cuerpo">${opciones}</div>
     </div>
   `);
   document.querySelectorAll("[data-idx]").forEach((el) => {
@@ -1123,8 +1235,9 @@ function renderResultadoEvento(resultado, cb) {
   const sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   pintarPantalla(`
-    <div class="panel">
+    <div class="panel panel-juego panel-desenlace">
       <span class="eyebrow">Consecuencias</span>
+      <div class="panel-cuerpo cuerpo-centrado">
       <div class="desenlace ${signo}" id="desenlace">
         <div class="desenlace-sello" id="desenlace-sello">?</div>
         <div class="desenlace-cuerpo">
@@ -1133,7 +1246,8 @@ function renderResultadoEvento(resultado, cb) {
         </div>
       </div>
       <div id="desenlace-efectos"></div>
-      <div class="opciones">
+      </div>
+      <div class="opciones panel-acciones">
         <button class="principal" id="btn-continuar">Continuar</button>
       </div>
     </div>
@@ -1161,6 +1275,7 @@ function renderResultadoEvento(resultado, cb) {
     titulo.textContent = info.titulo;
     texto.textContent = resultado.texto;
     efectos.innerHTML = chipsEfecto(resultado.efecto);
+    programarEncaje();
   }
 
   if (sinMovimiento) {
@@ -1200,8 +1315,8 @@ function renderResumenTemporada(jugador, resultado, cb) {
   // Si se ha ganado algo, la vitrina enseña el trofeo en grande: es el
   // momento culminante de la temporada y merece más que una etiqueta.
   const trofeos = [];
-  if (resultado.esCampeon) trofeos.push({ svg: trofeoSvg("liga", 74), titulo: escapar(liga.nombre), sub: "Campeón/a de liga" });
-  if (resultado.copa) trofeos.push({ svg: trofeoSvg("copa", 74), titulo: "Copa nacional", sub: "Título de copa" });
+  if (resultado.esCampeon) trofeos.push({ svg: trofeoSvg("liga", 56), titulo: escapar(liga.nombre), sub: "Campeón/a de liga" });
+  if (resultado.copa) trofeos.push({ svg: trofeoSvg("copa", 56), titulo: "Copa nacional", sub: "Título de copa" });
   const vitrinaHtml = trofeos.length ? `
     <div class="vitrina">
       ${trofeos.map((t, i) => `
@@ -1226,31 +1341,35 @@ function renderResumenTemporada(jugador, resultado, cb) {
   let finanzasHtml = "";
   if (fin) {
     const signo = fin.neto >= 0 ? "+" : "";
+    // Las finanzas van en una sola franja (neto + incidencia económica):
+    // antes ocupaban título, fila de chips y un párrafo destacado aparte.
     finanzasHtml = `
-      <div class="bloque-titulo">Finanzas de la temporada</div>
-      <div class="chips">
+      <div class="finanzas-fila">
+        <span class="finanzas-rotulo">Finanzas</span>
         <span class="chip ${fin.neto >= 0 ? "verde" : "rojo"}">${ico("dinero")} ${signo}${fin.neto.toLocaleString("es-ES")} € netos</span>
+        ${fin.evento ? `<span class="finanzas-evento">${escapar(fin.evento.texto)} <b class="${fin.evento.delta >= 0 ? "positivo" : "negativo"}">(${fin.evento.delta >= 0 ? "+" : ""}${fin.evento.delta.toLocaleString("es-ES")} €)</b></span>` : ""}
       </div>
-      ${fin.evento ? `<p class="narrativa destacada">${escapar(fin.evento.texto)} (${fin.evento.delta >= 0 ? "+" : ""}${fin.evento.delta.toLocaleString("es-ES")} €)</p>` : ""}
     `;
   }
 
   pintarPantalla(`
-    <div class="panel">
+    <div class="panel panel-juego panel-resumen">
       <div class="panel-cabecera">
         <div>
           <span class="eyebrow">Fin de temporada · ${jugador.edad} años</span>
           <h2>${resultado.posicion}º de ${resultado.nClubes} en ${escapar(liga.nombre)}</h2>
+          <p class="narrativa panel-sub"><b>${escapar(jugador.club.nombre)}</b> cierra la temporada en la <b>${resultado.posicion}ª posición</b>.</p>
         </div>
         ${emblemaLiga(jugador.club.paisId, resultado.divisionJugada, 46)}
       </div>
-      <p class="narrativa"><b>${escapar(jugador.club.nombre)}</b> cierra la temporada en la <b>${resultado.posicion}ª posición</b>.</p>
-      ${resultado.fraseFinal ? `<p class="narrativa destacada">${resultado.fraseFinal}</p>` : ""}
-      ${vitrinaHtml}
-      <div class="chips">${chipsHtml}</div>
-      <div class="stats-grid">${tiles}</div>
-      ${finanzasHtml}
-      <div class="opciones">
+      <div class="panel-cuerpo">
+        ${resultado.fraseFinal ? `<p class="narrativa destacada">${resultado.fraseFinal}</p>` : ""}
+        ${vitrinaHtml}
+        <div class="chips">${chipsHtml}</div>
+        <div class="stats-grid stats-${tilesDatos.length}">${tiles}</div>
+        ${finanzasHtml}
+      </div>
+      <div class="opciones panel-acciones">
         <button class="principal" id="btn-continuar">Continuar</button>
       </div>
     </div>
@@ -1272,14 +1391,14 @@ function renderConvocatoria(jugador, info, cb) {
       ${hayMedalla ? `
         <div class="vitrina">
           <div class="vitrina-pieza" style="--i:0">
-            ${trofeoSvg(res, 80)}
+            ${trofeoSvg(res, 60)}
             <span class="vitrina-txt"><b>${escapar(res.replace(/^[^\p{L}]+/u, ""))}</b><span>${escapar(info.torneoResultado.torneo)}</span></span>
           </div>
         </div>`
         : `<div class="chips"><span class="chip azul">${escapar(res)}</span></div>`}`;
   }
   pintarPantalla(`
-    <div class="panel">
+    <div class="panel panel-juego panel-convocatoria">
       <div class="panel-cabecera">
         <div>
           <span class="eyebrow">Selección nacional</span>
@@ -1287,9 +1406,11 @@ function renderConvocatoria(jugador, info, cb) {
         </div>
         ${ico("seleccion", "ico-cabecera")}
       </div>
-      <p class="narrativa">¡Recibes una convocatoria de la selección ${escapar(paisJugador.gentilicio)}!</p>
-      ${extra}
-      <div class="opciones">
+      <div class="panel-cuerpo cuerpo-centrado">
+        <p class="narrativa">¡Recibes una convocatoria de la selección ${escapar(paisJugador.gentilicio)}!</p>
+        ${extra}
+      </div>
+      <div class="opciones panel-acciones">
         <button class="principal" id="btn-continuar">Continuar</button>
       </div>
     </div>
@@ -1309,29 +1430,28 @@ function renderFichajes(jugador, ofertas, permiteRetiro, cb) {
 
     return `
     <button class="opcion oferta" data-idx="${i}" style="--i:${i}">
-      ${escudoClub(o.club, 52)}
+      ${escudoClub(o.club, 44)}
       <span class="oferta-datos">
         <span class="titulo-opcion">${o.esActual ? "Renovar con " : "Fichar por "}${escapar(o.club)}</span>
-        <span class="detalle-opcion">${escapar(ligaOferta.nombre)} · ${etiquetaDivision(o.division)}</span>
-        ${insignias.length ? `<span class="chips">${insignias.join("")}</span>` : ""}
+        <span class="detalle-opcion">${escapar(ligaOferta.nombre)} · ${etiquetaDivision(o.division)}${insignias.join("")}</span>
       </span>
       <span class="oferta-salario"><b>${o.salario.toLocaleString("es-ES")} €</b><span>por temporada</span></span>
     </button>`;
   }).join("");
 
   pintarPantalla(`
-    <div class="panel">
+    <div class="panel panel-juego panel-fichajes">
       <div class="panel-cabecera">
         <div>
           <span class="eyebrow">Mercado de fichajes</span>
           <h2>¿Dónde jugarás?</h2>
+          <p class="narrativa panel-sub">Estas son las propuestas que recibes de cara a la próxima temporada.</p>
         </div>
       </div>
-      <p class="narrativa">Estas son las propuestas que recibes de cara a la próxima temporada.</p>
-      <div class="opciones">${tarjetas}</div>
+      <div class="opciones lista-ofertas panel-cuerpo">${tarjetas}</div>
       ${permiteRetiro ? `
-        <div class="opciones" style="margin-top:20px;">
-          <button class="opcion" id="btn-retiro">
+        <div class="opciones panel-acciones">
+          <button class="opcion opcion-retiro" id="btn-retiro">
             <span class="titulo-opcion">Poner fin a tu carrera profesional</span>
             <span class="detalle-opcion">Te retiras del vóley profesional y cierras tu palmarés.</span>
           </button>
@@ -1352,48 +1472,55 @@ function renderRetiro(jugador, legado, cb) {
   $trayectoria().classList.add("oculto");
   const e = jugador.estadisticasCarrera;
 
-  const historialClubes = jugador.historialClubes.map((c) => {
+  // Clubes como rejilla de fichas compactas (y no tabla de tres columnas):
+  // una carrera larga pasa por más de diez clubes y la tabla no cabía.
+  const historialClubes = jugador.historialClubes.map((c, i) => {
     const pais = PAISES[c.paisId];
     // Si el club cambió de categoría durante la etapa, se listan las dos ligas.
     const divisiones = c.divisiones && c.divisiones.length ? c.divisiones : [c.division];
-    const competiciones = divisiones
-      .map((d) => `${escapar(pais.ligas[d].nombre)} <span class="tenue">(${etiquetaDivision(d)})</span>`)
-      .join(" → ");
-    return `<tr>
-      <td><span class="celda-club">${escudoClub(c.club, 30)}<span>${escapar(c.club)}<br><span class="tenue">${escapar(pais.nombre)}</span></span></span></td>
-      <td>${competiciones}</td>
-      <td>${c.desdeEdad} años</td>
-    </tr>`;
+    const competiciones = divisiones.map((d) => pais.ligas[d].nombre).join(" → ");
+    const categoria = divisiones.map((d) => (d === "primera" ? "1ª" : "2ª")).join("→");
+    return `<li class="club-etapa" style="--i:${i}" title="${escapar(competiciones)}">
+      ${escudoClub(c.club, 26)}
+      <span class="club-etapa-txt">
+        <b>${escapar(c.club)}</b>
+        <span>${c.desdeEdad} años · ${escapar(pais.nombre)} · ${categoria}</span>
+      </span>
+    </li>`;
   }).join("");
 
-  // Palmarés como vitrina de trofeos. Solo entran los metales de verdad:
-  // llegar a semifinales es un mérito, pero no es un trofeo y desentonaba
-  // ver una copa junto a un "fase de grupos".
+  // Palmarés agrupado: un título repetido (la misma liga cinco veces) es una
+  // sola pieza con su contador, así la vitrina tiene un tamaño acotado por
+  // muchos trofeos que se ganen y el balance cabe entero en pantalla.
+  // Solo entran los metales de verdad: llegar a semifinales es un mérito,
+  // pero no es un trofeo.
   const esMedalla = (texto) => /oro|plata|bronce/i.test(texto);
-  const piezas = [
-    ...jugador.titulos.map((t) => ({
-      svg: trofeoSvg(t.tipo, 62), titulo: t.tipo, sub: `${escapar(t.liga)} · ${t.edad} años`,
-    })),
-    ...jugador.torneosInternacionales.filter((t) => esMedalla(t.resultado)).map((t) => ({
-      svg: trofeoSvg(t.resultado, 62),
-      titulo: escapar(t.resultado.replace(/^[^\p{L}]+/u, "").trim()),
-      sub: `${escapar(t.torneo)} · ${t.edad} años`,
-    })),
-  ];
+  const grupos = new Map();
+  const anotar = (clave, svgTipo, titulo, sub, edad) => {
+    if (!grupos.has(clave)) grupos.set(clave, { svgTipo, titulo, sub, edades: [] });
+    grupos.get(clave).edades.push(edad);
+  };
+  jugador.titulos.forEach((t) => anotar(`t|${t.tipo}|${t.liga}`, t.tipo, t.tipo, t.liga, t.edad));
+  jugador.torneosInternacionales.filter((t) => esMedalla(t.resultado)).forEach((t) =>
+    anotar(`m|${t.resultado}|${t.torneo}`, t.resultado, t.resultado.replace(/^[^\p{L}]+/u, "").trim(), t.torneo, t.edad));
 
-  // Participaciones sin medalla: se listan aparte, como méritos.
-  const sinMedalla = jugador.torneosInternacionales.filter((t) => !esMedalla(t.resultado));
-  const otrasHtml = sinMedalla.length
-    ? `<div class="chips">${sinMedalla.map((t, i) =>
-        `<span style="--i:${i}" class="chip azul">${ico("seleccion")} ${escapar(t.torneo)}: ${escapar(t.resultado)} · ${t.edad} años</span>`).join("")}</div>`
+  const piezas = [...grupos.values()].map((g, i) => `
+    <div class="vitrina-pieza" style="--i:${i}">
+      ${trofeoSvg(g.svgTipo, 40)}
+      <span class="vitrina-txt">
+        <b>${escapar(g.titulo)}${g.edades.length > 1 ? ` <em class="vitrina-veces">×${g.edades.length}</em>` : ""}</b>
+        <span>${escapar(g.sub)} · ${g.edades.join(", ")} años</span>
+      </span>
+    </div>`).join("");
+
+  // Participaciones sin medalla: un único aviso, como mérito.
+  const sinMedalla = jugador.torneosInternacionales.filter((t) => !esMedalla(t.resultado)).length;
+  const otrasHtml = sinMedalla
+    ? `<div class="chips"><span class="chip azul">${ico("seleccion")} ${sinMedalla} ${sinMedalla === 1 ? "torneo internacional" : "torneos internacionales"} sin medalla</span></div>`
     : "";
 
-  const palmares = (piezas.length
-    ? `<div class="vitrina amplia">${piezas.map((p, i) => `
-        <div class="vitrina-pieza" style="--i:${i}">
-          ${p.svg}
-          <span class="vitrina-txt"><b>${p.titulo}</b><span>${p.sub}</span></span>
-        </div>`).join("")}</div>`
+  const palmares = (piezas
+    ? `<div class="vitrina vitrina-retiro">${piezas}</div>`
     : `<p class="narrativa">No conseguiste títulos, pero cada temporada dejó su huella.</p>`) + otrasHtml;
 
   const esLibero = jugador.posicionId === "libero";
@@ -1413,44 +1540,57 @@ function renderRetiro(jugador, legado, cb) {
       <span class="stat-label">${label}</span>
     </div>`).join("");
 
+  // Un solo panel (y no cuatro apilados) para que el balance final se lea de
+  // un vistazo, sin desplazar la página, igual que el resto de la partida.
   pintarPantalla(`
-    <div class="hero">
-      <span class="franjas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <svg class="trofeo-hero" viewBox="0 0 100 100" aria-hidden="true"><use href="#ico-trofeo"/></svg>
-      <h1>Fin de tu carrera</h1>
-      <div class="legado-titulo">${escapar(legado.titulo)}</div>
-      <p>${escapar(legado.descripcion)}</p>
-    </div>
-
-    <div class="panel">
-      <span class="eyebrow">Balance</span>
-      <h2>Estadísticas de carrera</h2>
-      <div class="stats-grid">${tilesCarrera}</div>
-    </div>
-
-    <div class="panel">
-      <span class="eyebrow">Vitrina</span>
-      <h2>Palmarés</h2>
-      ${palmares}
-    </div>
-
-    <div class="panel">
-      <span class="eyebrow">Trayectoria</span>
-      <h2>Clubes defendidos</h2>
-      <div class="tabla-envoltorio">
-        <table class="tabla-stats">
-          <thead><tr><th>Club</th><th>Competición</th><th>Desde</th></tr></thead>
-          <tbody>${historialClubes}</tbody>
-        </table>
+    <div class="panel panel-juego panel-retiro">
+      <div class="retiro-hero">
+        <span class="franjas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <svg class="trofeo-hero" viewBox="0 0 100 100" aria-hidden="true"><use href="#ico-trofeo"/></svg>
+        <div class="retiro-hero-txt">
+          <span class="eyebrow">Fin de tu carrera</span>
+          <div class="legado-titulo">${escapar(legado.titulo)}</div>
+          <p>${escapar(legado.descripcion)}</p>
+        </div>
       </div>
-    </div>
 
-    <div class="opciones" style="margin-top:18px;">
-      <button class="principal" id="btn-nueva-carrera">Empezar una nueva carrera</button>
+      <div class="retiro-rejilla panel-cuerpo">
+        <section class="retiro-bloque retiro-stats">
+          <h3 class="bloque-titulo">Estadísticas de carrera</h3>
+          <div class="stats-grid">${tilesCarrera}</div>
+        </section>
+        <section class="retiro-bloque retiro-palmares">
+          <h3 class="bloque-titulo">Palmarés</h3>
+          ${palmares}
+        </section>
+        <section class="retiro-bloque retiro-clubes">
+          <h3 class="bloque-titulo">Clubes defendidos</h3>
+          <ol class="clubes-lista">${historialClubes}</ol>
+        </section>
+      </div>
+
+      <div class="opciones panel-acciones">
+        <button class="principal" id="btn-nueva-carrera">Empezar una nueva carrera</button>
+      </div>
     </div>
   `);
   document.getElementById("btn-nueva-carrera").onclick = cb.onNuevaCarrera;
 }
+
+/* Reencaja al cambiar el tamaño de la ventana (girar el móvil, redimensionar)
+   y cuando terminan de cargar las fuentes, que cambian el alto de los textos. */
+if (typeof ResizeObserver !== "undefined") {
+  const observador = new ResizeObserver(programarEncaje);
+  // Se observan contenedores cuyo tamaño no depende del zoom aplicado
+  // dentro: observar el propio elemento encajado provocaría un bucle.
+  observador.observe($pantalla());
+  observador.observe(document.querySelector(".contenido"));
+}
+window.addEventListener("resize", programarEncaje);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(programarEncaje);
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && document.body.classList.contains("capa-abierta")) cerrarCapasMovil();
+});
 
 /* ================= LOGROS ================= */
 /* El modal vive fuera de #pantalla (ver index.html), así que se puede abrir
