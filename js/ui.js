@@ -417,7 +417,7 @@ function canchasSvg(seleccionada) {
 
 function renderCreacion(cb) {
   const estadoLocal = {
-    paso: 1, // 1: Identidad, 2: País, 3: Posición, 4: Club, 5: Atributos
+    paso: 1, // 1: Identidad y nacionalidad, 2: Posición, 3: Club, 4: Atributos
     nombre: "",
     dorsal: String(Math.floor(Math.random() * 99) + 1),
     paisId: "espana",
@@ -428,11 +428,12 @@ function renderCreacion(cb) {
   };
 
   const PASOS_CONFIG = [
-    { num: 1, id: "identidad", titulo: "Identidad", sub: "Nombre, dorsal y mano hábil" },
-    { num: 2, id: "nacion",    titulo: "Nacionalidad", sub: "País y colores de selección" },
-    { num: 3, id: "posicion",  titulo: "Posición", sub: "Puesto y rol táctico en pista" },
-    { num: 4, id: "club",      titulo: "Primer Club", sub: "Equipo de debut en 2ª división" },
-    { num: 5, id: "atributos", titulo: "Atributos", sub: "Reparto de puntos iniciales" },
+    // Identidad y nacionalidad van juntas: por separado, el paso de identidad
+    // tenía tres campos estirados a toda la pantalla.
+    { num: 1, id: "identidad", titulo: "Identidad", sub: "Nombre, dorsal, mano hábil y selección" },
+    { num: 2, id: "posicion",  titulo: "Posición", sub: "Puesto y rol táctico en pista" },
+    { num: 3, id: "club",      titulo: "Primer Club", sub: "Equipo de debut en 2ª división" },
+    { num: 4, id: "atributos", titulo: "Atributos", sub: "Reparto de puntos iniciales" },
   ];
 
   const puntosUsados = () => Object.values(estadoLocal.reparto).reduce((a, b) => a + b, 0);
@@ -442,11 +443,10 @@ function renderCreacion(cb) {
   };
 
   function pasoValido(paso) {
-    if (paso === 1) return Boolean(estadoLocal.nombre.trim() && dorsalValido());
-    if (paso === 2) return Boolean(estadoLocal.paisId && PAISES[estadoLocal.paisId]);
-    if (paso === 3) return Boolean(estadoLocal.posicionId && POSICIONES[estadoLocal.posicionId]);
-    if (paso === 4) return Boolean(estadoLocal.clubNombre);
-    if (paso === 5) return true;
+    if (paso === 1) return Boolean(estadoLocal.nombre.trim() && dorsalValido() && PAISES[estadoLocal.paisId]);
+    if (paso === 2) return Boolean(estadoLocal.posicionId && POSICIONES[estadoLocal.posicionId]);
+    if (paso === 3) return Boolean(estadoLocal.clubNombre);
+    if (paso === 4) return true;
     return false;
   }
 
@@ -471,30 +471,35 @@ function renderCreacion(cb) {
     let contenidoPasoHtml = "";
 
     if (pasoActual === 1) {
-      contenidoPasoHtml = `
-        <div class="paso-box paso-identidad">
-          <div class="campo-pro campo-nombre">
-            <label for="input-nombre">Apellido / Nombre en Camiseta</label>
-            <input type="text" id="input-nombre" maxlength="16" placeholder="EJ. MARTÍNEZ" autocomplete="off" value="${escapar(estadoLocal.nombre)}">
-            <span class="campo-pista">Máximo 16 caracteres · Aparecerá en tu dorsal y dorsales de partido</span>
-          </div>
+      const paisesHtml = Object.entries(PAISES).map(([id, p]) => `
+        <button type="button" class="pais-card-pro ${estadoLocal.paisId === id ? "elegido" : ""}" data-pais="${id}" data-nombre="${escapar(p.nombre.toLowerCase())}">
+          <span class="pais-flag-wrap">${banderaSvg(id, 32)}</span>
+          <span class="pais-name-txt">${escapar(p.nombre)}</span>
+          <span class="pais-kit-dots" aria-hidden="true">
+            <i style="background:${p.kit.base}"></i>
+            <i style="background:${p.kit.detalle}"></i>
+          </span>
+          <span class="pais-check-ico" aria-hidden="true">${ico("check")}</span>
+        </button>`).join("");
 
-          <!-- Dorsal y mano hábil en dos bloques que se reparten el alto libre:
-               antes iban en una fila doble de alto fijo, que en móvil aplastaba
-               el dorsal y cortaba los botones de mano, y en escritorio dejaba
-               media columna vacía debajo. -->
-          <div class="ident-bloques">
-            <div class="ident-bloque bloque-dorsal">
-              <label for="input-dorsal">Número de dorsal (1-99)</label>
+      contenidoPasoHtml = `
+        <div class="paso-box paso-perfil">
+          <!-- Fila compacta de identidad: nombre, dorsal y mano hábil. -->
+          <div class="ident-fila">
+            <div class="campo-pro campo-nombre">
+              <label for="input-nombre">Apellido / nombre en camiseta</label>
+              <input type="text" id="input-nombre" maxlength="16" placeholder="EJ. MARTÍNEZ" autocomplete="off" value="${escapar(estadoLocal.nombre)}">
+            </div>
+            <div class="campo-pro campo-dorsal">
+              <label for="input-dorsal">Dorsal</label>
               <div class="dorsal-stepper-wrap">
                 <button type="button" class="btn-dorsal-step" id="btn-dorsal-menos" aria-label="Restar uno">−</button>
                 <input type="number" id="input-dorsal" min="1" max="99" inputmode="numeric" value="${estadoLocal.dorsal}">
                 <button type="button" class="btn-dorsal-step" id="btn-dorsal-mas" aria-label="Sumar uno">+</button>
+                <button type="button" class="btn-dorsal-random" id="btn-dorsal-random" title="Dorsal aleatorio" aria-label="Dorsal aleatorio">🎲</button>
               </div>
-              <button type="button" class="btn-dorsal-random" id="btn-dorsal-random" title="Dorsal aleatorio">🎲 <span>Aleatorio</span></button>
             </div>
-
-            <div class="ident-bloque bloque-mano">
+            <div class="campo-pro campo-mano">
               <label>Mano hábil</label>
               <div class="selector-mano-grid" id="selector-mano">
                 <button type="button" data-mano="derecha" class="btn-mano ${estadoLocal.manoHabil === "derecha" ? "elegida" : ""}">
@@ -508,30 +513,22 @@ function renderCreacion(cb) {
               </div>
             </div>
           </div>
+
+          <!-- Nacionalidad: ocupa todo el espacio restante del paso. -->
+          <div class="nacion-bloque">
+            <div class="nacion-cabecera">
+              <label for="buscar-pais">Nacionalidad</label>
+              <div class="buscador-bar">
+                ${ico("buscar", "search-ico")}
+                <input type="search" id="buscar-pais" class="input-search-pro" placeholder="Buscar país" autocomplete="off">
+              </div>
+            </div>
+            <div class="grid-paises-scroll" id="lista-paises">
+              ${paisesHtml}
+            </div>
+          </div>
         </div>`;
     } else if (pasoActual === 2) {
-      const paisesHtml = Object.entries(PAISES).map(([id, p]) => `
-        <button type="button" class="pais-card-pro ${estadoLocal.paisId === id ? "elegido" : ""}" data-pais="${id}" data-nombre="${escapar(p.nombre.toLowerCase())}">
-          <span class="pais-flag-wrap">${banderaSvg(id, 32)}</span>
-          <span class="pais-name-txt">${escapar(p.nombre)}</span>
-          <span class="pais-kit-dots" aria-hidden="true">
-            <i style="background:${p.kit.base}"></i>
-            <i style="background:${p.kit.detalle}"></i>
-          </span>
-          <span class="pais-check-ico" aria-hidden="true">${ico("check")}</span>
-        </button>`).join("");
-
-      contenidoPasoHtml = `
-        <div class="paso-box paso-nacion">
-          <div class="buscador-bar">
-            ${ico("buscar", "search-ico")}
-            <input type="search" id="buscar-pais" class="input-search-pro" placeholder="Buscar país (España, Italia, Polonia, Brasil...)" autocomplete="off">
-          </div>
-          <div class="grid-paises-scroll" id="lista-paises">
-            ${paisesHtml}
-          </div>
-        </div>`;
-    } else if (pasoActual === 3) {
       const posicionesHtml = Object.entries(PUESTOS_CANCHA).map(([id, p]) => `
         <button type="button" class="pos-item-pro ${estadoLocal.posicionId === id ? "elegida" : ""}" data-pos="${id}">
           <span class="pos-ico-bubble">${p.icono}</span>
@@ -557,7 +554,7 @@ function renderCreacion(cb) {
             </div>
           </div>
         </div>`;
-    } else if (pasoActual === 4) {
+    } else if (pasoActual === 3) {
       const candidatos = equiposIniciales(estadoLocal.paisId, 3);
       const clubesSegunda = candidatos.map((c, i) => `
         <button type="button" class="club-debut-card ${estadoLocal.clubNombre === c.nombre ? "elegido" : ""}" data-club="${escapar(c.nombre)}" style="--i:${i}">
@@ -582,7 +579,7 @@ function renderCreacion(cb) {
             ${clubesSegunda}
           </div>
         </div>`;
-    } else if (pasoActual === 5) {
+    } else if (pasoActual === 4) {
       const perfil = POSICIONES[estadoLocal.posicionId];
       const slidersHtml = ATRIBUTOS.filter((a) => perfil.pesos[a.id] > 0).map((a) => `
         <div class="attr-slider-card" data-fila="${a.id}">
@@ -613,7 +610,7 @@ function renderCreacion(cb) {
     }
 
     const puedeAvanzar = pasoValido(pasoActual);
-    const esUltimo = pasoActual === 5;
+    const esUltimo = pasoActual === 4;
 
     pintarPantalla(`
       <div class="panel-creacion-wizard">
@@ -668,7 +665,7 @@ function renderCreacion(cb) {
           <!-- Columna Principal: Contenido del Paso Activo -->
           <main class="wizard-content-col">
             <div class="step-title-block">
-              <span class="step-eyebrow">Paso ${pasoActual} de 5</span>
+              <span class="step-eyebrow">Paso ${pasoActual} de ${PASOS_CONFIG.length}</span>
               <h2>${config.titulo}</h2>
               <p>${config.sub}</p>
             </div>
@@ -786,10 +783,10 @@ function renderCreacion(cb) {
     if (btnNext) {
       btnNext.onclick = () => {
         if (!pasoValido(pasoActual)) return;
-        if (pasoActual === 5) {
+        if (pasoActual === PASOS_CONFIG.length) {
           cb.onCrear({ ...estadoLocal });
         } else {
-          estadoLocal.paso = Math.min(5, pasoActual + 1);
+          estadoLocal.paso = Math.min(PASOS_CONFIG.length, pasoActual + 1);
           renderWizard();
         }
       };
@@ -866,7 +863,9 @@ function renderCreacion(cb) {
           }
         };
       });
-    } else if (pasoActual === 2) {
+    }
+    // La nacionalidad comparte paso con la identidad.
+    if (pasoActual === 1) {
       const search = $("#buscar-pais");
       if (search) {
         search.oninput = (e) => {
@@ -889,7 +888,7 @@ function renderCreacion(cb) {
           refrescarBotones();
         };
       });
-    } else if (pasoActual === 3) {
+    } else if (pasoActual === 2) {
       function seleccionarPosicion(id) {
         if (!POSICIONES[id]) return;
         estadoLocal.posicionId = id;
@@ -910,7 +909,7 @@ function renderCreacion(cb) {
       document.querySelectorAll(".pos-item-pro").forEach((el) => {
         el.onclick = () => seleccionarPosicion(el.dataset.pos);
       });
-    } else if (pasoActual === 4) {
+    } else if (pasoActual === 3) {
       document.querySelectorAll(".club-debut-card").forEach((el) => {
         el.onclick = () => {
           estadoLocal.clubNombre = el.dataset.club;
@@ -918,7 +917,7 @@ function renderCreacion(cb) {
           refrescarBotones();
         };
       });
-    } else if (pasoActual === 5) {
+    } else if (pasoActual === 4) {
       const perfil = POSICIONES[estadoLocal.posicionId];
       const listaReparto = $("#lista-reparto");
       const puntosLibres = $("#puntos-libres");
