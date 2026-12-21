@@ -417,7 +417,7 @@ function canchasSvg(seleccionada) {
 
 function renderCreacion(cb) {
   const estadoLocal = {
-    paso: 1, // 1: Identidad y nacionalidad, 2: Posición, 3: Club, 4: Atributos
+    paso: 1, // 1: Identidad y nacionalidad, 2: Posición, 3: Club y atributos
     nombre: "",
     dorsal: String(Math.floor(Math.random() * 99) + 1),
     paisId: "espana",
@@ -432,8 +432,9 @@ function renderCreacion(cb) {
     // tenía tres campos estirados a toda la pantalla.
     { num: 1, id: "identidad", titulo: "Identidad", sub: "Nombre, dorsal, mano hábil y selección" },
     { num: 2, id: "posicion",  titulo: "Posición", sub: "Puesto y rol táctico en pista" },
-    { num: 3, id: "club",      titulo: "Primer Club", sub: "Equipo de debut en 2ª división" },
-    { num: 4, id: "atributos", titulo: "Atributos", sub: "Reparto de puntos iniciales" },
+    // Club y atributos también van juntos: el paso del club eran solo tres
+    // fichas estiradas a toda la pantalla.
+    { num: 3, id: "club",      titulo: "Club y atributos", sub: "Equipo de debut en 2ª división y reparto de puntos" },
   ];
 
   const puntosUsados = () => Object.values(estadoLocal.reparto).reduce((a, b) => a + b, 0);
@@ -446,7 +447,6 @@ function renderCreacion(cb) {
     if (paso === 1) return Boolean(estadoLocal.nombre.trim() && dorsalValido() && PAISES[estadoLocal.paisId]);
     if (paso === 2) return Boolean(estadoLocal.posicionId && POSICIONES[estadoLocal.posicionId]);
     if (paso === 3) return Boolean(estadoLocal.clubNombre);
-    if (paso === 4) return true;
     return false;
   }
 
@@ -570,16 +570,6 @@ function renderCreacion(cb) {
           <span class="club-check-ico">${ico("check")}</span>
         </button>`).join("");
 
-      contenidoPasoHtml = `
-        <div class="paso-box paso-club">
-          <div class="paso-intro-banner">
-            <span>Debut profesional en <b>${escapar(pais.ligas.segunda.nombre)}</b> (${banderaSvg(estadoLocal.paisId, 16)} ${escapar(pais.nombre)})</span>
-          </div>
-          <div class="grid-clubes-debut">
-            ${clubesSegunda}
-          </div>
-        </div>`;
-    } else if (pasoActual === 4) {
       const perfil = POSICIONES[estadoLocal.posicionId];
       const slidersHtml = ATRIBUTOS.filter((a) => perfil.pesos[a.id] > 0).map((a) => `
         <div class="attr-slider-card" data-fila="${a.id}">
@@ -595,22 +585,37 @@ function renderCreacion(cb) {
         </div>`).join("");
 
       contenidoPasoHtml = `
-        <div class="paso-box paso-atributos">
-          <div class="puntos-reparto-banner">
-            <div class="puntos-counter-badge">
-              <span class="pts-num" id="puntos-libres">${PUNTOS_CREACION - puntosUsados()}</span>
-              <span class="pts-lbl">Puntos Disponibles</span>
+        <div class="paso-box paso-club-atributos">
+          <!-- Franja compacta con los tres clubes candidatos. -->
+          <div class="club-seccion">
+            <div class="seccion-cabecera">
+              <span class="seccion-rotulo">Primer club</span>
+              <span class="seccion-nota">Debut en <b>${escapar(pais.ligas.segunda.nombre)}</b> ${banderaSvg(estadoLocal.paisId, 16)}</span>
             </div>
-            <span class="puntos-desc-txt">Reparte tus puntos iniciales para definir tus fortalezas como ${escapar(perfil.nombre)}</span>
+            <div class="grid-clubes-debut">
+              ${clubesSegunda}
+            </div>
           </div>
-          <div class="grid-atributos-sliders" id="lista-reparto">
-            ${slidersHtml}
+
+          <!-- Atributos: ocupan todo el espacio restante del paso. -->
+          <div class="atributos-seccion">
+            <div class="seccion-cabecera">
+              <span class="seccion-rotulo">Atributos</span>
+              <span class="seccion-nota">Fortalezas como ${escapar(perfil.nombre)}</span>
+              <div class="puntos-counter-badge">
+                <span class="pts-num" id="puntos-libres">${PUNTOS_CREACION - puntosUsados()}</span>
+                <span class="pts-lbl">Puntos libres</span>
+              </div>
+            </div>
+            <div class="grid-atributos-sliders" id="lista-reparto">
+              ${slidersHtml}
+            </div>
           </div>
         </div>`;
     }
 
     const puedeAvanzar = pasoValido(pasoActual);
-    const esUltimo = pasoActual === 4;
+    const esUltimo = pasoActual === PASOS_CONFIG.length;
 
     pintarPantalla(`
       <div class="panel-creacion-wizard">
@@ -917,7 +922,9 @@ function renderCreacion(cb) {
           refrescarBotones();
         };
       });
-    } else if (pasoActual === 4) {
+    }
+    // Los atributos comparten paso con el club.
+    if (pasoActual === 3) {
       const perfil = POSICIONES[estadoLocal.posicionId];
       const listaReparto = $("#lista-reparto");
       const puntosLibres = $("#puntos-libres");

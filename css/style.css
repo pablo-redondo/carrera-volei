@@ -1706,20 +1706,7 @@ button.secundario:hover { border-color: var(--ambar); background: rgba(255, 107,
   transform: none;
 }
 
-/* ================== PASO 4: CLUB ================== */
-.paso-club {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.paso-intro-banner {
-  padding: 8px 12px;
-  background: var(--panel-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--r-sm);
-  font-size: .84rem;
-  color: var(--texto-medio);
-}
+/* ================== PASO 3: CLUB (fichas) ================== */
 .grid-clubes-debut {
   display: flex;
   flex-direction: column;
@@ -1784,23 +1771,7 @@ button.secundario:hover { border-color: var(--ambar); background: rgba(255, 107,
   transform: none;
 }
 
-/* ================== PASO 5: ATRIBUTOS ================== */
-.paso-atributos {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  height: 100%;
-  min-height: 0;
-}
-.puntos-reparto-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  background: var(--panel-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--r-sm);
-}
+/* ================== PASO 3: ATRIBUTOS (contador y deslizadores) ================== */
 .puntos-counter-badge {
   display: inline-flex;
   align-items: center;
@@ -1822,10 +1793,6 @@ button.secundario:hover { border-color: var(--ambar); background: rgba(255, 107,
   color: var(--texto-medio);
   text-transform: uppercase;
   letter-spacing: .05em;
-}
-.puntos-desc-txt {
-  font-size: .76rem;
-  color: var(--texto-tenue);
 }
 /* A dos columnas en pantallas anchas: align-content:start evita que las
    filas del grid se repartan el alto sobrante (eso dejaba una tarjeta por
@@ -2925,11 +2892,7 @@ body.modal-abierto { overflow: hidden; }
     font-size: .95rem;
   }
 
-  /* Paso 5 en móvil */
-  .puntos-reparto-banner {
-    padding: 6px 10px;
-    gap: 8px;
-  }
+  /* Atributos en móvil */
   .grid-atributos-sliders {
     gap: 6px;
   }
@@ -3158,8 +3121,7 @@ body.modal-abierto { overflow: hidden; }
   .cancha-tactica-col { display: none; }
 }
 
-/* --- Paso 4 · Primer club --- */
-.paso-club { height: auto; min-height: 0; }
+/* --- Paso 3 · Fichas de club (base del modo adaptativo) --- */
 .grid-clubes-debut {
   flex: 1 1 auto;
   min-height: 0;
@@ -3179,7 +3141,7 @@ body.modal-abierto { overflow: hidden; }
   .club-check-ico { position: absolute; top: 10px; right: 10px; }
 }
 
-/* --- Paso 5 · Atributos --- */
+/* --- Paso 3 · Deslizadores de atributos --- */
 .grid-atributos-sliders {
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: minmax(56px, 1fr);
@@ -3205,13 +3167,88 @@ body.modal-abierto { overflow: hidden; }
   .pais-card-pro.elegido .pais-check-ico { transform: translateY(-50%); }
 }
 
-/* Atributos en estrecho: solo el contador de puntos en la cabecera; la
-   frase explicativa se llevaba tres líneas y dejaba sitio para tres
-   deslizadores de ocho. */
-@container paso (max-width: 479px) {
-  .puntos-reparto-banner .puntos-desc-txt { display: none; }
-  .puntos-reparto-banner { justify-content: center; }
-}
 @container paso (min-width: 270px) {
   .grid-atributos-sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* =====================================================================
+   PASO 3 · CLUB Y ATRIBUTOS
+   Arriba, una franja compacta con los tres clubes candidatos; debajo, los
+   atributos, que se quedan con todo el alto restante. Por separado, el
+   paso del club eran tres fichas estiradas a toda la pantalla.
+   ===================================================================== */
+.paso-club-atributos { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.seccion-cabecera {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+}
+.seccion-rotulo {
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--texto-tenue);
+}
+.seccion-nota {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .78rem;
+  color: var(--texto-tenue);
+}
+.seccion-nota b { color: var(--texto-medio); }
+.atributos-seccion .puntos-counter-badge { margin-left: auto; }
+
+/* Clubes: tres fichas en una fila, de alto natural (no se estiran). */
+.club-seccion { flex: 0 0 auto; }
+.club-seccion .grid-clubes-debut {
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: 8px;
+  overflow: visible;
+}
+.club-seccion .club-debut-card {
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 10px;
+  padding: 10px 26px 10px 12px;
+}
+.club-seccion .club-debut-card .escudo { width: 46px; height: auto; }
+.club-seccion .club-debut-details { flex: 1 1 auto; min-width: 0; align-items: flex-start; }
+.club-seccion .club-debut-nombre { font-size: .95rem; }
+.club-seccion .club-check-ico { position: absolute; top: 8px; right: 8px; }
+
+/* Estrecho: fichas verticales mínimas (escudo y nombre) para que los tres
+   clubes quepan en una fila y quede sitio para los atributos. */
+@container paso (max-width: 599px) {
+  .club-seccion .club-debut-card {
+    flex-direction: column;
+    text-align: center;
+    gap: 4px;
+    padding: 8px 6px;
+  }
+  .club-seccion .club-debut-card .escudo { width: 34px; }
+  .club-seccion .club-debut-details { align-items: center; }
+  .club-seccion .club-debut-nombre {
+    font-size: .74rem;
+    line-height: 1.15;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .club-seccion .club-debut-liga,
+  .club-seccion .prest-num { display: none; }
+  .club-seccion .club-debut-prestigio { font-size: .62rem; justify-content: center; }
+  .club-seccion .club-check-ico { top: 4px; right: 4px; }
+  .atributos-seccion .seccion-nota { display: none; }
+}
+
+/* Atributos: ocupan el resto y sus filas crecen para llenarlo. */
+.atributos-seccion { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.atributos-seccion .grid-atributos-sliders { flex: 1 1 auto; min-height: 0; }
