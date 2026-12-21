@@ -1388,11 +1388,6 @@ button.secundario:hover { border-color: var(--ambar); background: rgba(255, 107,
 }
 
 /* ================== PASO 1: IDENTIDAD ================== */
-.paso-identidad {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
 .campo-pro {
   display: flex;
   flex-direction: column;
@@ -1423,10 +1418,6 @@ button.secundario:hover { border-color: var(--ambar); background: rgba(255, 107,
   border-color: var(--naranja);
   box-shadow: 0 0 0 3px rgba(255, 107, 26, .18);
   background: #1d2432;
-}
-.campo-pista {
-  font-size: .72rem;
-  color: var(--texto-tenue);
 }
 .dorsal-stepper-wrap {
   display: flex;
@@ -1505,14 +1496,7 @@ button.secundario:hover { border-color: var(--ambar); background: rgba(255, 107,
 }
 .btn-mano.elegida .mano-nom { color: var(--ambar); }
 
-/* ================== PASO 2: NACIONALIDAD ================== */
-.paso-nacion {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  height: 100%;
-  min-height: 0;
-}
+/* ================== PASO 1: NACIONALIDAD (buscador y fichas) ================== */
 .buscador-bar {
   position: relative;
   flex: 0 0 auto;
@@ -2889,9 +2873,6 @@ body.modal-abierto { overflow: hidden; }
   }
 
   /* Paso 1 en móvil */
-  .paso-identidad {
-    gap: 8px;
-  }
   .campo-pro input[type="text"] {
     font-size: 1.05rem;
     padding: 9px 12px;
@@ -3037,69 +3018,72 @@ body.modal-abierto { overflow: hidden; }
 }
 .step-body-container > .paso-box { flex: 1 1 auto; }
 
-/* --- Paso 1 · Identidad --- */
-.paso-identidad { gap: clamp(10px, 1.8vh, 18px); }
-.ident-bloques {
+/* --- Paso 1 · Identidad y nacionalidad ---
+   Arriba, una fila compacta de alto fijo con nombre, dorsal y mano hábil;
+   debajo, la rejilla de países, que se queda con todo el alto restante.
+   Por separado, el paso de identidad estiraba tres campos a toda la
+   pantalla y quedaba desproporcionado. */
+/* min-height: 0 para que el paso se ajuste a su caja y sea la rejilla de
+   países la que haga scroll; sin él, el alto mínimo de las doce fichas
+   empujaba el paso entero y la fila de identidad se salía de la vista. */
+.paso-perfil { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.ident-fila {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  align-items: end;
+}
+.ident-fila .campo-nombre { grid-column: 1 / -1; }
+@container paso (min-width: 760px) {
+  .ident-fila { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .ident-fila .campo-nombre { grid-column: auto; }
+}
+/* Las tres piezas a la misma altura para que la fila quede alineada. */
+.ident-fila input[type="text"],
+.ident-fila .dorsal-stepper-wrap,
+.ident-fila .selector-mano-grid { height: 48px; }
+.ident-fila input[type="text"] { padding: 0 14px; font-size: 1.1rem; }
+.ident-fila .dorsal-stepper-wrap { align-items: stretch; }
+.ident-fila .dorsal-stepper-wrap input { height: auto; padding: 0 4px; font-size: 1.4rem; }
+.ident-fila .btn-dorsal-step,
+.ident-fila .btn-dorsal-random { width: 38px; height: auto; }
+.ident-fila .selector-mano-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+.ident-fila .btn-mano { height: 100%; flex-direction: row; gap: 6px; padding: 0 6px; }
+/* Muy estrecho: sin dado y con la mano en icono sobre texto, para que el
+   dorsal no se aplaste ni se corte el nombre de la mano. */
+@container paso (max-width: 419px) {
+  .ident-fila .btn-dorsal-random { display: none; }
+  .ident-fila .btn-dorsal-step { width: 32px; }
+  .ident-fila .btn-mano { flex-direction: column; gap: 1px; padding: 0 4px; }
+  .ident-fila .btn-mano .mano-ico { font-size: .95rem; }
+  .ident-fila .btn-mano .mano-nom { font-size: .72rem; }
+}
+
+.nacion-bloque {
   flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: minmax(108px, 1fr);
-  gap: 12px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-@container paso (min-width: 520px) {
-  .ident-bloques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.ident-bloque {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 8px 10px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--borde);
-  border-radius: var(--r-md);
-}
-.ident-bloque > label {
-  grid-column: 1 / -1;
+.nacion-cabecera { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.nacion-cabecera label {
   font-size: .68rem;
   font-weight: 800;
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--texto-tenue);
 }
-.bloque-mano .selector-mano-grid { grid-column: 1 / -1; }
+.nacion-cabecera .buscador-bar { flex: 1 1 160px; }
+/* En pantallas bajas el subtítulo del paso repite lo que ya dicen los
+   rótulos: fuera, para dejar más filas de países a la vista. */
+@media (max-height: 740px) {
+  .step-title-block p { display: none; }
+}
+.nacion-bloque .grid-paises-scroll { flex: 1 1 auto; min-height: 0; }
 
-/* Dorsal: el número a tamaño de camiseta, con − y + a los lados. */
-.bloque-dorsal .dorsal-stepper-wrap { align-items: stretch; min-height: 0; }
-.bloque-dorsal .dorsal-stepper-wrap input {
-  height: auto;
-  padding: 0 4px;
-  font-size: clamp(1.9rem, 7.5vh, 5.5rem);
-  line-height: 1;
-}
-.bloque-dorsal .btn-dorsal-step {
-  width: clamp(42px, 6vh, 64px);
-  height: auto;
-  font-size: clamp(1.2rem, 3vh, 1.8rem);
-}
-.bloque-dorsal .btn-dorsal-random {
-  width: clamp(42px, 6vh, 64px);
-  height: auto;
-  font-size: clamp(1.1rem, 2.6vh, 1.6rem);
-}
-.btn-dorsal-random span {
-  position: absolute; width: 1px; height: 1px;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-}
-
-/* Mano hábil: dos fichas que crecen con el bloque. */
-.bloque-mano .selector-mano-grid { min-height: 0; }
-.btn-mano { flex-direction: column; gap: 4px; padding: 8px; }
-.btn-mano .mano-ico { font-size: clamp(1.3rem, 4.5vh, 3rem); }
-.btn-mano .mano-nom { font-size: clamp(.82rem, 1.6vh, 1rem); }
-
-/* --- Paso 2 · Nacionalidad --- */
-.paso-nacion { height: auto; }
+/* Rejilla de países (paso 1) */
 .grid-paises-scroll {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: minmax(46px, 1fr);
@@ -3184,14 +3168,6 @@ body.modal-abierto { overflow: hidden; }
 /* Tope algo mayor para que la tablet en vertical también llene. */
 .panel-creacion-wizard { max-height: 1100px; }
 
-/* El selector de dorsal no se estira a todo el alto del bloque (quedaban
-   columnas de 400 px): se centra con un alto proporcional a la pantalla. */
-.bloque-dorsal .dorsal-stepper-wrap,
-.bloque-dorsal .btn-dorsal-random {
-  align-self: center;
-  height: clamp(56px, 13vh, 132px);
-}
-
 /* Fichas de país estrechas: sin los puntos de color, que se comían el
    ancho y cortaban el nombre ("Es…", "Pol…"); la marca de elegida pasa a
    la esquina para no ocupar sitio en la fila. */
@@ -3211,18 +3187,4 @@ body.modal-abierto { overflow: hidden; }
 }
 @container paso (min-width: 270px) {
   .grid-atributos-sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-/* Pantallas bajas (móviles pequeños, portátiles con poca altura): se
-   compacta el paso 1 para que dorsal y mano hábil quepan sin scroll. */
-@media (max-height: 740px) {
-  .paso-identidad .campo-pista { display: none; }
-  .ident-bloques { grid-auto-rows: minmax(68px, 1fr); gap: 8px; }
-  .ident-bloque { padding: 8px 10px; gap: 6px 8px; }
-  .btn-mano { flex-direction: row; gap: 8px; }
-  /* El selector de dorsal (13 % del alto) era lo que fijaba el mínimo del
-     bloque y empujaba la mano hábil fuera de la vista. */
-  .bloque-dorsal .dorsal-stepper-wrap,
-  .bloque-dorsal .btn-dorsal-random { height: clamp(44px, 8.5vh, 64px); }
-  .bloque-dorsal .dorsal-stepper-wrap input { font-size: clamp(1.6rem, 6vh, 2.6rem); }
 }
