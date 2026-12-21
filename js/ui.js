@@ -473,25 +473,29 @@ function renderCreacion(cb) {
     if (pasoActual === 1) {
       contenidoPasoHtml = `
         <div class="paso-box paso-identidad">
-          <div class="campo-pro">
+          <div class="campo-pro campo-nombre">
             <label for="input-nombre">Apellido / Nombre en Camiseta</label>
             <input type="text" id="input-nombre" maxlength="16" placeholder="EJ. MARTÍNEZ" autocomplete="off" value="${escapar(estadoLocal.nombre)}">
             <span class="campo-pista">Máximo 16 caracteres · Aparecerá en tu dorsal y dorsales de partido</span>
           </div>
 
-          <div class="campo-fila-doble">
-            <div class="campo-pro">
-              <label for="input-dorsal">Número de Dorsal (1-99)</label>
+          <!-- Dorsal y mano hábil en dos bloques que se reparten el alto libre:
+               antes iban en una fila doble de alto fijo, que en móvil aplastaba
+               el dorsal y cortaba los botones de mano, y en escritorio dejaba
+               media columna vacía debajo. -->
+          <div class="ident-bloques">
+            <div class="ident-bloque bloque-dorsal">
+              <label for="input-dorsal">Número de dorsal (1-99)</label>
               <div class="dorsal-stepper-wrap">
-                <button type="button" class="btn-dorsal-step" id="btn-dorsal-menos">-</button>
+                <button type="button" class="btn-dorsal-step" id="btn-dorsal-menos" aria-label="Restar uno">−</button>
                 <input type="number" id="input-dorsal" min="1" max="99" inputmode="numeric" value="${estadoLocal.dorsal}">
-                <button type="button" class="btn-dorsal-step" id="btn-dorsal-mas">+</button>
-                <button type="button" class="btn-dorsal-random" id="btn-dorsal-random" title="Dorsal aleatorio">🎲</button>
+                <button type="button" class="btn-dorsal-step" id="btn-dorsal-mas" aria-label="Sumar uno">+</button>
               </div>
+              <button type="button" class="btn-dorsal-random" id="btn-dorsal-random" title="Dorsal aleatorio">🎲 <span>Aleatorio</span></button>
             </div>
 
-            <div class="campo-pro">
-              <label>Mano Hábil</label>
+            <div class="ident-bloque bloque-mano">
+              <label>Mano hábil</label>
               <div class="selector-mano-grid" id="selector-mano">
                 <button type="button" data-mano="derecha" class="btn-mano ${estadoLocal.manoHabil === "derecha" ? "elegida" : ""}">
                   <span class="mano-ico">🤚</span>

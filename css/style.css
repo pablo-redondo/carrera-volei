@@ -1428,16 +1428,6 @@ button.secundario:hover { border-color: var(--ambar); background: rgba(255, 107,
   font-size: .72rem;
   color: var(--texto-tenue);
 }
-.campo-fila-doble {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-/* Sin esto, el contenido interno (botones de dorsal + selector de mano) no
-   podía encogerse por debajo de su ancho natural, y en móvil el selector de
-   mano hábil se salía del panel: solo se veía "Diestro/a" y "Zurdo/a"
-   quedaba invisible fuera de la pantalla. */
-.campo-fila-doble > .campo-pro { min-width: 0; }
 .dorsal-stepper-wrap {
   display: flex;
   align-items: center;
@@ -2906,10 +2896,6 @@ body.modal-abierto { overflow: hidden; }
     font-size: 1.05rem;
     padding: 9px 12px;
   }
-  .campo-fila-doble {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
   .btn-dorsal-step, .btn-dorsal-random {
     width: 34px;
     height: 38px;
@@ -2984,4 +2970,259 @@ body.modal-abierto { overflow: hidden; }
     padding: 9px 16px;
     font-size: .88rem;
   }
+}
+
+/* =====================================================================
+   CREACIÓN · MODO ADAPTATIVO
+   El asistente ocupa siempre el alto útil de la pantalla y cada paso
+   reparte ese espacio entre sus opciones. Antes se dimensionaba a su
+   contenido: en escritorio quedaba una tarjeta de ~450 px centrada con
+   ~190 px vacíos arriba y abajo (y su alto cambiaba en cada paso); en
+   móvil sobraba hueco bajo el formulario y, donde faltaba sitio, se
+   recortaba contenido.
+
+   La disposición interna se decide con consultas de contenedor sobre el
+   cuerpo del paso (`paso`), no con el ancho de la ventana: así cada paso
+   se organiza según el espacio que de verdad tiene. Las rejillas de
+   elección usan filas `minmax(mínimo, 1fr)`: crecen para llenar el hueco
+   y, si no caben, hacen scroll por dentro en vez de recortarse.
+   ===================================================================== */
+
+/* --- 1. Marco: alto completo y constante entre pasos --- */
+.contenido:has(.panel-creacion-wizard) .pantalla { justify-content: flex-start; }
+.panel-creacion-wizard {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  /* Tope solo para monitores muy altos, donde a pantalla completa las
+     opciones quedarían desproporcionadas; si se alcanza, se centra. */
+  max-height: 1000px;
+  margin-block: auto;
+}
+.wizard-card-col { min-height: 0; }
+
+/* --- 2. Tarjeta del jugador ---
+   Con columna lateral (más de 900 px) la tarjeta llena su columna y la
+   camiseta crece con ella. Por debajo es una tira horizontal de 72 px y
+   el cuerpo del paso se queda con todo el alto restante. Ambas reglas van
+   acotadas: sin acotar, las de escritorio pisaban la tira de móvil. */
+@media (min-width: 901px) {
+  .wizard-body-layout {
+    grid-template-columns: clamp(250px, 24vw, 340px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-content: stretch;
+  }
+  .player-live-card { height: 100%; max-height: none; }
+  .live-jersey-stage { flex: 1 1 auto; min-height: 0; }
+  .live-jersey-stage .camiseta {
+    width: auto;
+    height: min(100%, 420px);
+    max-width: 100%;
+    max-height: none;
+  }
+}
+@media (max-width: 900px) {
+  .wizard-body-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+  }
+}
+
+/* --- 3. Cuerpo del paso: contenedor de referencia --- */
+.step-body-container {
+  container: paso / inline-size;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.step-body-container > .paso-box { flex: 1 1 auto; }
+
+/* --- Paso 1 · Identidad --- */
+.paso-identidad { gap: clamp(10px, 1.8vh, 18px); }
+.ident-bloques {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(108px, 1fr);
+  gap: 12px;
+}
+@container paso (min-width: 520px) {
+  .ident-bloques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.ident-bloque {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--r-md);
+}
+.ident-bloque > label {
+  grid-column: 1 / -1;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--texto-tenue);
+}
+.bloque-mano .selector-mano-grid { grid-column: 1 / -1; }
+
+/* Dorsal: el número a tamaño de camiseta, con − y + a los lados. */
+.bloque-dorsal .dorsal-stepper-wrap { align-items: stretch; min-height: 0; }
+.bloque-dorsal .dorsal-stepper-wrap input {
+  height: auto;
+  padding: 0 4px;
+  font-size: clamp(1.9rem, 7.5vh, 5.5rem);
+  line-height: 1;
+}
+.bloque-dorsal .btn-dorsal-step {
+  width: clamp(42px, 6vh, 64px);
+  height: auto;
+  font-size: clamp(1.2rem, 3vh, 1.8rem);
+}
+.bloque-dorsal .btn-dorsal-random {
+  width: clamp(42px, 6vh, 64px);
+  height: auto;
+  font-size: clamp(1.1rem, 2.6vh, 1.6rem);
+}
+.btn-dorsal-random span {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Mano hábil: dos fichas que crecen con el bloque. */
+.bloque-mano .selector-mano-grid { min-height: 0; }
+.btn-mano { flex-direction: column; gap: 4px; padding: 8px; }
+.btn-mano .mano-ico { font-size: clamp(1.3rem, 4.5vh, 3rem); }
+.btn-mano .mano-nom { font-size: clamp(.82rem, 1.6vh, 1rem); }
+
+/* --- Paso 2 · Nacionalidad --- */
+.paso-nacion { height: auto; }
+.grid-paises-scroll {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(46px, 1fr);
+  align-content: stretch;
+}
+@container paso (min-width: 560px) {
+  .grid-paises-scroll {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(76px, 1fr);
+    gap: 8px;
+  }
+  /* Ficha vertical: bandera grande arriba y nombre debajo. */
+  .pais-card-pro {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+  }
+  .pais-card-pro .pais-name-txt { flex: 0 0 auto; max-width: 100%; }
+  .pais-card-pro .pais-flag-wrap .bandera { width: clamp(36px, 6.5vh, 68px); height: auto; }
+  .pais-card-pro .pais-check-ico { position: absolute; top: 8px; right: 8px; }
+}
+
+/* --- Paso 3 · Posición --- */
+.paso-posicion { height: auto; min-height: 0; display: flex; }
+.posicion-split-layout {
+  flex: 1 1 auto;
+  height: auto;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items: stretch;
+}
+.cancha-tactica-col { display: flex; align-items: center; min-height: 0; }
+.cancha-tactica-col .cancha-marco { width: min(100%, 52vh); max-width: none; }
+.posiciones-lista-col {
+  display: grid;
+  grid-auto-rows: minmax(54px, 1fr);
+  align-content: stretch;
+  max-height: none;
+}
+/* Sin ancho para cancha y lista juntas, solo la lista (que ya indica la
+   zona de cada puesto). */
+@container paso (max-width: 519px) {
+  .posicion-split-layout { grid-template-columns: minmax(0, 1fr); }
+  .cancha-tactica-col { display: none; }
+}
+
+/* --- Paso 4 · Primer club --- */
+.paso-club { height: auto; min-height: 0; }
+.grid-clubes-debut {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: minmax(64px, 1fr);
+  align-content: stretch;
+  overflow-y: auto;
+}
+.club-debut-card { position: relative; }
+@container paso (min-width: 600px) {
+  /* Tres fichas en columna con el escudo grande, en vez de tres filas
+     estrechas con medio panel vacío. */
+  .grid-clubes-debut { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .club-debut-card { flex-direction: column; justify-content: center; text-align: center; gap: 12px; }
+  .club-debut-card .escudo { width: clamp(62px, 15vh, 140px); height: auto; }
+  .club-debut-details { flex: 0 0 auto; align-items: center; }
+  .club-check-ico { position: absolute; top: 10px; right: 10px; }
+}
+
+/* --- Paso 5 · Atributos --- */
+.grid-atributos-sliders {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(56px, 1fr);
+  align-content: stretch;
+}
+@container paso (min-width: 300px) {
+  .grid-atributos-sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.attr-slider-card { justify-content: center; }
+.attr-slider-card .attr-val { font-size: clamp(1.05rem, 2.6vh, 1.6rem); }
+
+/* --- Ajustes del modo adaptativo --- */
+/* Tope algo mayor para que la tablet en vertical también llene. */
+.panel-creacion-wizard { max-height: 1100px; }
+
+/* El selector de dorsal no se estira a todo el alto del bloque (quedaban
+   columnas de 400 px): se centra con un alto proporcional a la pantalla. */
+.bloque-dorsal .dorsal-stepper-wrap,
+.bloque-dorsal .btn-dorsal-random {
+  align-self: center;
+  height: clamp(56px, 13vh, 132px);
+}
+
+/* Fichas de país estrechas: sin los puntos de color, que se comían el
+   ancho y cortaban el nombre ("Es…", "Pol…"); la marca de elegida pasa a
+   la esquina para no ocupar sitio en la fila. */
+@container paso (max-width: 559px) {
+  .pais-card-pro { position: relative; padding-right: 22px; }
+  .pais-card-pro .pais-kit-dots { display: none; }
+  .pais-card-pro .pais-check-ico { position: absolute; top: 50%; right: 6px; transform: translateY(-50%) scale(.6); }
+  .pais-card-pro.elegido .pais-check-ico { transform: translateY(-50%); }
+}
+
+/* Atributos en estrecho: solo el contador de puntos en la cabecera; la
+   frase explicativa se llevaba tres líneas y dejaba sitio para tres
+   deslizadores de ocho. */
+@container paso (max-width: 479px) {
+  .puntos-reparto-banner .puntos-desc-txt { display: none; }
+  .puntos-reparto-banner { justify-content: center; }
+}
+@container paso (min-width: 270px) {
+  .grid-atributos-sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Pantallas bajas (móviles pequeños, portátiles con poca altura): se
+   compacta el paso 1 para que dorsal y mano hábil quepan sin scroll. */
+@media (max-height: 740px) {
+  .paso-identidad .campo-pista { display: none; }
+  .ident-bloques { grid-auto-rows: minmax(68px, 1fr); gap: 8px; }
+  .ident-bloque { padding: 8px 10px; gap: 6px 8px; }
+  .btn-mano { flex-direction: row; gap: 8px; }
+  /* El selector de dorsal (13 % del alto) era lo que fijaba el mínimo del
+     bloque y empujaba la mano hábil fuera de la vista. */
+  .bloque-dorsal .dorsal-stepper-wrap,
+  .bloque-dorsal .btn-dorsal-random { height: clamp(44px, 8.5vh, 64px); }
+  .bloque-dorsal .dorsal-stepper-wrap input { font-size: clamp(1.6rem, 6vh, 2.6rem); }
 }
