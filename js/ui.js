@@ -278,9 +278,9 @@ function renderInicio({ hayGuardado }, cb) {
    que no reaparezcan las a/* Dónde juega cada posición sobre la media cancha (red arriba).
    x/y en % dentro de la pista; zona = numeración oficial del voleibol. */
 const PUESTOS_CANCHA = {
-  receptor:  { corto: "REC", x: 22, y: 28, zona: 4, icono: "🎯", rol: "Recepción y ataque en banda", clave: "Ataque · Recepción · Saque" },
-  central:   { corto: "CEN", x: 50, y: 20, zona: 3, icono: "🧱", rol: "Bloqueo y ataque rápido", clave: "Bloqueo · Ataque · Físico" },
-  opuesto:   { corto: "OPU", x: 78, y: 28, zona: 2, icono: "🔥", rol: "Remate principal y potencia", clave: "Ataque · Saque · Bloqueo" },
+  receptor:  { corto: "REC", x: 22, y: 19, zona: 4, icono: "🎯", rol: "Recepción y ataque en banda", clave: "Ataque · Recepción · Saque" },
+  central:   { corto: "CEN", x: 50, y: 13, zona: 3, icono: "🧱", rol: "Bloqueo y ataque rápido", clave: "Bloqueo · Ataque · Físico" },
+  opuesto:   { corto: "OPU", x: 78, y: 19, zona: 2, icono: "🔥", rol: "Remate principal y potencia", clave: "Ataque · Saque · Bloqueo" },
   libero:    { corto: "LIB", x: 28, y: 74, zona: 5, icono: "🛡️", rol: "Especialista defensivo", clave: "Recepción · Defensa · Colocación" },
   colocador: { corto: "COL", x: 74, y: 68, zona: 1, icono: "🧠", rol: "Cerebro y colocación", clave: "Colocación · Liderazgo · Defensa" },
 };

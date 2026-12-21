@@ -3110,14 +3110,41 @@ body.modal-abierto { overflow: hidden; }
 
 /* --- Paso 3 · Posición --- */
 .paso-posicion { height: auto; min-height: 0; display: flex; }
+/* La cancha se estira al mismo alto que la lista de posiciones: cuadrada,
+   su alto dependía del ancho de su columna (~350 px) y quedaba centrada
+   con huecos encima y debajo frente a una lista de ~575 px. Su columna
+   gana algo de ancho para que, al estirarse, no quede demasiado alargada. */
 .posicion-split-layout {
   flex: 1 1 auto;
   height: auto;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   align-items: stretch;
 }
-.cancha-tactica-col { display: flex; align-items: center; min-height: 0; }
-.cancha-tactica-col .cancha-marco { width: min(100%, 52vh); max-width: none; }
+.cancha-tactica-col { display: flex; align-items: stretch; min-height: 0; }
+.cancha-tactica-col .cancha-marco {
+  width: 100%;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+}
+.cancha-tactica-col .cancha { flex: 1 1 auto; aspect-ratio: auto; min-height: 0; }
+/* En pantallas altas la lista mide ~720 px y, con el reparto normal, la
+   cancha quedaba estrecha y alargada (proporción ~0,57): allí la cancha se
+   queda dos tercios del ancho. */
+@media (min-height: 950px) {
+  .posicion-split-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}
+/* Fichas de puesto a escala de la cancha grande. */
+.cancha-tactica-col .puesto { min-width: 54px; padding: 6px 9px; gap: 2px; }
+.cancha-tactica-col .puesto-icono { font-size: 1rem; }
+.cancha-tactica-col .puesto-corto { font-size: 1rem; }
+.cancha-tactica-col .puesto-zona { font-size: .58rem; }
+/* Los rótulos de zona se apartan de las fichas: el de ataque, centrado en
+   su franja, quedaba tapado por la ficha CEN; ahora va pegado a la línea
+   de 3 m. */
+.cancha-tactica-col .cancha-zona-ataque { align-items: flex-end; padding-bottom: 6px; }
+.cancha-tactica-col .cancha-etiqueta-ataque,
+.cancha-tactica-col .cancha-etiqueta-zaga { font-size: .56rem; }
 .posiciones-lista-col {
   display: grid;
   grid-auto-rows: minmax(54px, 1fr);
