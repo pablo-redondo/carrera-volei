@@ -1,5 +1,5 @@
 /* ============================================================
-   Simulador de Carrera de Vóley
+   Simulador de Carrera de Voleibol
    Estética deportiva moderna · mobile-first
    ============================================================ */
 
@@ -58,7 +58,6 @@
 /* ---- Escala tipográfica ----
    Titulares y números grandes en condensada, en mayúsculas y muy apretados;
    el texto corrido se queda en Inter, que es la que se lee bien en párrafo. */
-.hero h1,
 .panel h2,
 .modal-logros-cabecera h2,
 .legado-titulo,
@@ -72,7 +71,7 @@
   font-family: var(--fuente-display);
   letter-spacing: 0;
 }
-.hero h1, .panel h2, .modal-logros-cabecera h2, .legado-titulo {
+.panel h2, .modal-logros-cabecera h2, .legado-titulo {
   text-transform: uppercase;
   letter-spacing: -.005em;
 }
@@ -1891,7 +1890,7 @@ button.secundario:hover { border-color: var(--ambar); background: rgba(255, 107,
   filter: drop-shadow(0 3px 5px rgba(0,0,0,.5));
 }
 
-/* Pista de vóley Taraflex */
+/* Pista de voleibol Taraflex */
 .cancha-marco {
   width: 100%;
   max-width: 200px;
@@ -2118,101 +2117,6 @@ table.tabla-stats .tenue { color: var(--texto-tenue); font-weight: 500; font-siz
   0%, 100% { box-shadow: 0 0 0 0 rgba(255, 197, 61, .35); }
   50%      { box-shadow: 0 0 0 7px rgba(255, 197, 61, 0); }
 }
-
-/* ============================ HÉROE / PANTALLAS CENTRADAS ============================ */
-.hero {
-  position: relative;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center;
-  gap: 18px;
-  padding: 56px 24px 60px;
-  border-radius: var(--r-xl);
-  border: 1px solid var(--borde);
-  background:
-    radial-gradient(760px 380px at 50% -8%, rgba(255, 107, 26, .3), transparent 68%),
-    radial-gradient(520px 300px at 88% 108%, rgba(34, 211, 238, .16), transparent 66%),
-    linear-gradient(168deg, #1b2334, #0d131d 62%);
-  overflow: hidden;
-  box-shadow: var(--sombra-alta);
-  animation: aparecer .5s var(--ease) both;
-}
-/* Franjas diagonales de acento en la esquina: motivo gráfico deportivo que
-   quita la sensación de rectángulo vacío. */
-.hero .franjas {
-  position: absolute;
-  top: -30px; left: -60px;
-  width: 260px; height: 200px;
-  display: flex; gap: 10px;
-  transform: skewX(-20deg);
-  opacity: .5;
-  pointer-events: none;
-}
-.hero .franjas i {
-  flex: 1;
-  border-radius: 2px;
-  background: linear-gradient(180deg, rgba(255, 107, 26, .85), transparent 78%);
-}
-.hero .franjas i:nth-child(2) { opacity: .6; }
-.hero .franjas i:nth-child(3) { opacity: .35; }
-.hero .franjas i:nth-child(4) { opacity: .18; }
-.hero:only-child { min-height: 62vh; }
-/* pista de voleibol dibujada al fondo del héroe */
-.hero::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 -6% 0;
-  height: 62%;
-  background:
-    linear-gradient(transparent, rgba(255, 107, 26, .05)),
-    repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, transparent 1px 46px);
-  transform: perspective(420px) rotateX(58deg);
-  transform-origin: bottom;
-  mask-image: linear-gradient(transparent, #000 55%);
-  -webkit-mask-image: linear-gradient(transparent, #000 55%);
-  pointer-events: none;
-}
-/* silueta de remate como marca de agua del héroe */
-.hero::after {
-  content: "";
-  position: absolute;
-  right: -26px; bottom: -22px;
-  width: 300px; height: 300px;
-  background: rgba(255, 255, 255, .04);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cg fill='%23000'%3E%3Ccircle cx='96' cy='34' r='12'/%3E%3Cpath d='M92 48c10-3 20 2 23 12l7 24c1 5-2 10-7 11s-10-2-11-7l-4-14-6 20 16 22c3 4 2 10-2 13s-10 2-13-2l-20-27c-2-3-3-7-2-11l4-16-14 10-14 20c-3 4-9 5-13 2s-5-9-2-13l16-23c1-2 3-4 5-5l24-13c4-2 8-3 13-3z'/%3E%3C/g%3E%3C/svg%3E") no-repeat center / contain;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cg fill='%23000'%3E%3Ccircle cx='96' cy='34' r='12'/%3E%3Cpath d='M92 48c10-3 20 2 23 12l7 24c1 5-2 10-7 11s-10-2-11-7l-4-14-6 20 16 22c3 4 2 10-2 13s-10 2-13-2l-20-27c-2-3-3-7-2-11l4-16-14 10-14 20c-3 4-9 5-13 2s-5-9-2-13l16-23c1-2 3-4 5-5l24-13c4-2 8-3 13-3z'/%3E%3C/g%3E%3C/svg%3E") no-repeat center / contain;
-  pointer-events: none;
-}
-.hero > * { position: relative; z-index: 1; }
-
-.balon-hero {
-  width: 86px; height: 86px;
-  filter: drop-shadow(0 16px 30px rgba(255, 107, 26, .55));
-  animation: botar 3.4s var(--ease) infinite;
-}
-@keyframes botar {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50%      { transform: translateY(-16px) rotate(180deg); }
-}
-
-.hero h1 {
-  margin: 0;
-  font-size: clamp(2.6rem, 9vw, 4.6rem);
-  font-weight: 700;
-  line-height: .94;
-  text-wrap: balance;
-}
-.hero h1 .resalte {
-  background: var(--grad-acento);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.hero p {
-  margin: 0;
-  max-width: 500px;
-  font-size: .96rem;
-  line-height: 1.7;
-  color: var(--texto-medio);
-}
-.hero .acciones { display: flex; flex-direction: column; gap: 11px; width: 100%; max-width: 330px; margin-top: 4px; }
 
 .legado-titulo {
   font-size: clamp(1.6rem, 5.5vw, 2.2rem);
@@ -2533,12 +2437,6 @@ body.modal-abierto { overflow: hidden; }
 
   .panel { padding: 19px 16px; border-radius: var(--r-lg); }
   .panel h2 { font-size: 1.2rem; }
-  .hero { padding: 32px 18px 34px; border-radius: var(--r-lg); }
-  .hero .acciones { max-width: none; }
-  /* El tope mínimo del clamp (2.6rem) no bajaba en pantallas estrechas: en
-     móviles de ~360-390px el título se salía del panel y se cortaba el
-     botón. Aquí sí puede encogerse por debajo de ese mínimo. */
-  .hero h1 { font-size: clamp(1.9rem, 10vw, 4.6rem); }
 
   .sidebar { padding: 16px; border-radius: var(--r-lg); }
   .atributos { grid-template-columns: 1fr 1fr; gap: 11px 15px; }
@@ -3731,3 +3629,111 @@ body.marco-fijo .tabla-envoltorio-tray { overflow: hidden; }
 .retiro-clubes .club-etapa .escudo { width: clamp(26px, 5cqh, 44px); height: auto; }
 .retiro-clubes .club-etapa-txt b { font-size: clamp(.78rem, 1.7cqh, .95rem); }
 .retiro-clubes .club-etapa-txt span { font-size: clamp(.66rem, 1.4cqh, .78rem); }
+
+/* ============================ PORTADA ============================
+   Pantalla de inicio a sangre: grada, título jugando por encima de la red
+   y pista en primer plano. El dibujo está en js/portada.js y toma de aquí
+   todas las medidas (la palabra, el hueco de la red y el pie). */
+body.en-portada #app { max-width: none; }
+body.en-portada .contenido { padding: 0; }
+body.en-portada .pie, body.en-portada .marca { display: none; }
+body.en-portada .cabecera::before, body.en-portada .cabecera::after { display: none; }
+body.en-portada .cabecera {
+  position: absolute; inset: 0 0 auto auto;
+  background: none; border: 0; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.portada {
+  --margen: clamp(16px, 4vw, 64px);
+  --letra: min(26.5vw, 39dvh);
+  position: relative;
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center;
+  min-height: 100dvh;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-user-select: none; user-select: none;
+  cursor: crosshair;
+}
+.portada > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.portada > :not(canvas) { position: relative; }
+.portada-titulo {
+  flex: 1 0 auto;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  margin: 0;
+  padding-top: calc(var(--letra) * .3);
+  font-family: var(--fuente-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #fbf6ec;
+}
+.portada-previa { flex: none; font-size: calc(var(--letra) * .235); line-height: 1; margin-bottom: .42em; }
+.portada-palabra { flex: none; display: flex; font-size: var(--letra); line-height: .72; letter-spacing: -.005em; }
+.portada-palabra span { display: block; transform-origin: 50% 100%; will-change: transform; }
+.portada-red { flex: none; width: 100%; height: clamp(84px, 20dvh, 210px); }
+.portada-pista {
+  flex: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: 20px clamp(24px, 6vw, 96px);
+  width: 100%; max-width: 1240px;
+  padding: clamp(22px, 5dvh, 56px) var(--margen) clamp(20px, 5dvh, 56px);
+}
+.portada-texto p {
+  margin: 0; max-width: 34ch;
+  font-size: clamp(1.06rem, 1.7vw, 1.4rem); font-weight: 650; line-height: 1.4;
+  color: #1d0a02;
+  text-wrap: pretty;
+}
+.portada-texto .portada-pista-juego { margin-top: 10px; font-size: .92rem; font-weight: 500; }
+.portada-acciones { display: flex; flex-direction: column; gap: 10px; min-width: min(360px, 40vw); }
+.portada-acciones button {
+  font-family: var(--fuente-display); font-weight: 700; text-align: left;
+  color: #fbf6ec; background: #0c1117;
+  border: 0; border-radius: var(--r-md);
+  cursor: pointer;
+  transition: transform .2s var(--ease), background .2s;
+}
+.portada-acciones button:hover { background: #1c2530; transform: translateY(-3px); }
+.portada-acciones button:active { transform: translateY(1px); }
+.portada-acciones button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.portada-acciones .portada-empezar { padding: 20px 30px; font-size: 1.9rem; line-height: 1; text-align: center; }
+.portada-acciones .portada-seguir { display: flex; align-items: center; gap: 14px; padding: 13px 20px 13px 14px; }
+.portada-seguir-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.portada-seguir-txt b { font-size: 1.45rem; line-height: 1.05; overflow-wrap: anywhere; }
+.portada-seguir-txt span { font-family: var(--fuente); font-size: .84rem; font-weight: 500; color: #b9c6d3; }
+.portada-acciones .portada-otra { padding: 13px 20px; font-size: 1.15rem; text-align: center; color: #1d0a02; background: none; box-shadow: inset 0 0 0 2px #1d0a02; }
+.portada-acciones .portada-otra:hover { background: rgba(29, 10, 2, .12); }
+.portada-pie {
+  flex: none; margin: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  font-size: .76rem; text-align: center; color: #c5dfe3;
+}
+@media (max-width: 560px) {
+  .portada-pista { grid-template-columns: minmax(0, 1fr); padding-top: 26px; }
+  .portada-acciones { min-width: 0; }
+}
+/* Móviles bajitos: se recorta aire y red antes que sacar scroll. */
+@media (max-height: 640px) {
+  .portada-red { height: 13dvh; }
+  .portada-pista { gap: 14px; padding-block: 18px 14px; }
+  .portada-pista-juego { display: none; }
+  .portada-texto p { font-size: 1rem; }
+  .portada-pie { padding-block: 7px; font-size: .68rem; }
+  .portada-acciones .portada-seguir { padding-block: 9px; }
+}
+/* Móvil tumbado: menos red y menos aire. */
+@media (max-height: 480px) {
+  .portada { --letra: min(26vw, 29dvh); }
+  .portada-red { height: 17dvh; }
+  .portada-pista { padding-block: 12px 9px; }
+  .portada-pista-juego { display: none; }
+  .portada-pie { padding-block: 3px; }
+  .portada-acciones { gap: 7px; }
+  .portada-acciones .portada-otra { padding-block: 9px; }
+  .portada-texto p { font-size: .98rem; }
+  .portada-acciones .portada-empezar { padding: 14px 24px; font-size: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portada { cursor: default; }
+  .portada-pista-juego { display: none; }
+}
