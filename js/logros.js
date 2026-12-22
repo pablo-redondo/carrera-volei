@@ -95,7 +95,7 @@ const LOGROS = [
   { id: "rico", categoria: "Economía", icono: "💰", nombre: "Bien pagado/a",
     descripcion: "Acumula 300.000 € en ahorros.",
     condicion: (j) => j.dinero >= 300000 },
-  { id: "millonario", categoria: "Economía", icono: "💎", nombre: "Millonario/a del vóley",
+  { id: "millonario", categoria: "Economía", icono: "💎", nombre: "Millonario/a del voleibol",
     descripcion: "Acumula 1.000.000 € en ahorros.",
     condicion: (j) => j.dinero >= 1000000 },
 
@@ -106,7 +106,7 @@ const LOGROS = [
   { id: "idolo", categoria: "Legado", icono: "⭐", nombre: "Ídolo de la afición",
     descripcion: "Termina tu carrera como Ídolo de la Afición.",
     condicion: (j, ctx) => ctx?.legado?.titulo === "Ídolo de la Afición" },
-  { id: "leyenda", categoria: "Legado", icono: "👑", nombre: "Leyenda del vóley",
+  { id: "leyenda", categoria: "Legado", icono: "👑", nombre: "Leyenda del voleibol",
     descripcion: "Termina tu carrera como Leyenda del Voleibol.",
     condicion: (j, ctx) => ctx?.legado?.titulo === "Leyenda del Voleibol" },
 ];

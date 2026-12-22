@@ -5,6 +5,7 @@ import {
 } from "./engine.js";
 import { LOGROS, cargarDesbloqueados } from "./logros.js";
 import { escudoClub, emblemaLiga, trofeoSvg, ico, colorClub, nivelOverall, banderaSvg } from "./graficos.js";
+import { iniciarPortada } from "./portada.js";
 
 const $pantalla = () => document.getElementById("pantalla");
 const $ficha = () => document.getElementById("ficha");
@@ -36,8 +37,6 @@ function formatearDinero(valor) {
   if (Math.abs(v) >= 1000) return `${Math.round(v / 1000)}K €`;
   return `${v} €`;
 }
-
-const balonSvg = (clase = "") => `<svg class="${clase}" viewBox="0 0 100 100" aria-hidden="true"><use href="#ico-balon"/></svg>`;
 
 /* Anima los números de las tarjetas de estadística contando hasta su valor. */
 function animarContadores(raiz) {
@@ -140,6 +139,7 @@ function cerrarCapasMovil() {
 function pintarPantalla(html) {
   irArriba();
   const el = $pantalla();
+  document.body.classList.remove("en-portada");
   el.innerHTML = html;
   animarContadores(el);
   cerrarCapasMovil();
@@ -358,25 +358,49 @@ function actualizarCabeceraTemporada(jugador, temporadaNum) {
 }
 
 /* ================= PANTALLA DE INICIO ================= */
-function renderInicio({ hayGuardado }, cb) {
+function renderInicio({ partida }, cb) {
   $ficha().classList.add("oculto");
   $trayectoria().classList.add("oculto");
   $cabeceraTemporada().textContent = "";
   $cabeceraOverall().textContent = "";
+
+  // Con una partida a medias, lo primero que se ofrece es seguirla, y se
+  // enseña de quién es para no continuar a ciegas.
+  const j = partida?.jugador;
+  const acciones = j ? `
+    <button class="portada-seguir" id="btn-continuar">
+      ${escudoClub(j.club.nombre, 46)}
+      <span class="portada-seguir-txt">
+        <b>${j.retirado ? "Ver el balance de" : "Continuar con"} ${escapar(j.nombre)}</b>
+        <span>${j.edad} años · ${escapar(j.club.nombre)} · OVR&nbsp;${calcularOverall(j)}</span>
+      </span>
+    </button>
+    <button class="portada-otra" id="btn-nueva">Nueva carrera</button>`
+    : `<button class="portada-empezar" id="btn-nueva">Nueva carrera</button>`;
+
   pintarPantalla(`
-    <div class="hero">
-      <span class="franjas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      ${balonSvg("balon-hero")}
-      <h1>Vive tu <span class="resalte">carrera de vóley</span></h1>
-      <p>Crea tu jugador o jugadora, elige selección y posición, y recorre una carrera completa —de los 16 a los 38 años— desde la segunda división hasta las mejores ligas del mundo.</p>
-      <div class="acciones">
-        <button class="principal" id="btn-nueva">Nueva carrera</button>
-        ${hayGuardado ? `<button class="secundario" id="btn-continuar">Continuar carrera</button>` : ""}
+    <div class="portada">
+      <canvas class="portada-fondo" aria-hidden="true"></canvas>
+      <h1 class="portada-titulo" aria-label="Carrera de Voleibol">
+        <span class="portada-previa" aria-hidden="true">Carrera de</span>
+        <span class="portada-palabra" aria-hidden="true">${[..."VOLEIBOL"].map((l) => `<span>${l}</span>`).join("")}</span>
+      </h1>
+      <canvas class="portada-escena" aria-hidden="true"></canvas>
+      <div class="portada-red" aria-hidden="true"></div>
+      <div class="portada-pista">
+        <div class="portada-texto">
+          <p>Empiezas con 16 años en un club de segunda. Hasta los 38, cada entrenamiento, cada fichaje y cada decisión son cosa tuya.</p>
+          <p class="portada-pista-juego">Toca la red o la pista para rematar.</p>
+        </div>
+        <div class="portada-acciones">${acciones}</div>
       </div>
+      <p class="portada-pie">Historia ficticia generada por tus decisiones y el azar.</p>
     </div>
   `);
+  document.body.classList.add("en-portada");
+  iniciarPortada(document.querySelector(".portada"));
   document.getElementById("btn-nueva").onclick = cb.onNueva;
-  if (hayGuardado) document.getElementById("btn-continuar").onclick = cb.onContinuar;
+  if (j) document.getElementById("btn-continuar").onclick = cb.onContinuar;
 }
 
 /* ================= CREACIÓN DE PERSONAJE =================
@@ -393,7 +417,7 @@ const PUESTOS_CANCHA = {
   colocador: { corto: "COL", x: 74, y: 68, zona: 1, icono: "🧠", rol: "Cerebro y colocación", clave: "Colocación · Liderazgo · Defensa" },
 };
 
-/* Camiseta deportiva profesional de vóley:
+/* Camiseta deportiva profesional de voleibol:
    Corte atlético raglán, cuello en V con ribete de contraste, textura de
    micro-malla sublimada, paneles laterales y sombras de volumen. */
 const CAMISETA_CONTORNO = [
@@ -1500,7 +1524,7 @@ function renderFichajes(jugador, ofertas, permiteRetiro, cb) {
         <div class="opciones panel-acciones">
           <button class="opcion opcion-retiro" id="btn-retiro">
             <span class="titulo-opcion">Poner fin a tu carrera profesional</span>
-            <span class="detalle-opcion">Te retiras del vóley profesional y cierras tu palmarés.</span>
+            <span class="detalle-opcion">Te retiras del voleibol profesional y cierras tu palmarés.</span>
           </button>
         </div>` : ""}
     </div>

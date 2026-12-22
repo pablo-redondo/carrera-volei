@@ -444,9 +444,9 @@ function calcularLegado(jugador) {
 
   if (puntuacion >= 170) return { titulo: "Leyenda del Voleibol", descripcion: "Tu nombre quedará escrito en la historia de este deporte." };
   if (puntuacion >= 135) return { titulo: "Ídolo de la Afición", descripcion: "Una carrera brillante que se recordará durante años." };
-  if (puntuacion >= 100) return { titulo: "Profesional Consagrado/a", descripcion: "Una trayectoria sólida y respetada en el mundo del vóley." };
+  if (puntuacion >= 100) return { titulo: "Profesional Consagrado/a", descripcion: "Una trayectoria sólida y respetada en el mundo del voleibol." };
   if (puntuacion >= 65) return { titulo: "Jugador/a de Club", descripcion: "Diste todo por tus colores partido tras partido." };
-  return { titulo: "Carrera Discreta", descripcion: "El vóley profesional no fue sencillo, pero disfrutaste del camino." };
+  return { titulo: "Carrera Discreta", descripcion: "El voleibol profesional no fue sencillo, pero disfrutaste del camino." };
 }
 
 export {

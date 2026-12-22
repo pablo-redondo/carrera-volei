@@ -612,7 +612,7 @@ const EVENTOS_TEMPORADA = [
       {
         texto: "Aceptar la charla",
         resultados: [
-          { signo: "bien", prob: 85, efecto: { liderazgo: 2, moral: 2, reputacion: 1 }, texto: "Disfrutas conectando con jóvenes aficionados/as al vóley y sales con las pilas cargadas." },
+          { signo: "bien", prob: 85, efecto: { liderazgo: 2, moral: 2, reputacion: 1 }, texto: "Disfrutas conectando con jóvenes aficionados/as al voleibol y sales con las pilas cargadas." },
           { signo: "mal", prob: 15, efecto: { fisico: -1, moral: -1 }, texto: "El día se alarga más de lo previsto y llegas cansado/a al entrenamiento siguiente." },
         ],
       },

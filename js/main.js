@@ -75,7 +75,7 @@ function comprobarYNotificarLogros(ctx) {
 function pantallaInicio() {
   estado = { jugador: null, temporadaNum: 1 };
   refrescarCabecera();
-  renderInicio({ hayGuardado: !!cargar() }, {
+  renderInicio({ partida: cargar() }, {
     onNueva: pantallaCreacion,
     onContinuar: () => {
       const guardado = cargar();
