@@ -410,6 +410,13 @@ export function iniciarPortada(raiz) {
   recolocar();
   observador.observe(raiz);
   if (document.fonts?.ready) document.fonts.ready.then(recolocar);
+  // El navegador puede vaciar un lienzo (reinicio de la gráfica, pestaña
+  // dormida). La escena se repinta sola; el fondo, no: hay que rehacerlo.
+  for (const c of [fondo, escena]) c.addEventListener("contextrestored", recolocar);
+  document.addEventListener("visibilitychange", function alVolver() {
+    if (!raiz.isConnected) document.removeEventListener("visibilitychange", alVolver);
+    else if (!document.hidden) recolocar();
+  });
   if (quieto) return;
 
   raiz.addEventListener("pointerdown", (ev) => {
