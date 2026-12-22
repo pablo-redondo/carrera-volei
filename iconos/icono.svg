@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- El balón del juego en plano y con costuras gruesas: se tiene que leer a 16 px -->
+  <clipPath id="b"><circle cx="50" cy="50" r="46"/></clipPath>
+  <g clip-path="url(#b)">
+    <path fill="#fbf6ec" d="M0 0h100v100H0z"/>
+    <path fill="#ff7a1f" d="M64 104C56 70 64 38 94 14h10v90z"/>
+    <path fill="#ffc23d" d="M52 0C27 24 16 60 29 100H0V0z"/>
+    <g fill="none" stroke="#0c1117" stroke-width="7">
+      <path d="M52 0C27 24 16 60 29 100"/>
+      <path d="M100 42C74 37 45 43 23 64"/>
+      <path d="M64 104C56 70 64 38 94 14"/>
+    </g>
+  </g>
+  <circle cx="50" cy="50" r="46.5" fill="none" stroke="#0c1117" stroke-width="6"/>
+</svg>
