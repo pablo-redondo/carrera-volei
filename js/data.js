@@ -147,7 +147,7 @@ const PAISES = {
   },
   brasil: {
     nombre: "Brasil", gentilicio: "brasileña", bandera: "🇧🇷",
-    kit: { base: "#f5d000", detalle: "#009c3b", texto: "#046b30" },
+    kit: { base: "#f5d000", detalle: "#009c3b", texto: "#03562a" },
     ligas: {
       primera: {
         nombre: "Superliga Brasileira Masculina", nivelLiga: 9,
@@ -371,7 +371,7 @@ const PAISES = {
   },
   eslovenia: {
     nombre: "Eslovenia", gentilicio: "eslovena", bandera: "🇸🇮",
-    kit: { base: "#0f9457", detalle: "#ffffff", texto: "#ffffff" },
+    kit: { base: "#0c7f4a", detalle: "#ffffff", texto: "#ffffff" },
     ligas: {
       primera: {
         nombre: "1. DOL", nivelLiga: 5,
