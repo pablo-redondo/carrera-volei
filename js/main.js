@@ -1,13 +1,16 @@
-import { EVENTOS_PRETEMPORADA, EVENTOS_TEMPORADA, PAISES, POSICIONES } from "./data.js";
+import { PAISES, POSICIONES } from "./data.js";
+import { EVENTOS_PRETEMPORADA, EVENTOS_TEMPORADA } from "./eventos.js";
 import {
   EDAD_RETIRO_OBLIGATORIO, crearJugador, aplicarEntrenamiento,
-  generarEvento, resolverOpcion, simularTemporada, aplicarResultadoTemporada,
+  completarJugador, generarEvento, consecuenciaPendiente, requisitoPendiente, resolverOpcion,
+  crearPartido, siguienteJugada, probabilidadesJugada, jugarPunto, aplicarDuelo, cerrarDecisivo,
+  simularTemporada, aplicarResultadoTemporada,
   comprobarSeleccionNacional, generarOfertas, ficharPorClub, calcularLegado, calcularOverallMedio,
 } from "./engine.js";
 import {
   renderSidebar, actualizarCabeceraTemporada, renderInicio, renderCreacion,
   renderEntrenamiento, renderEvento, renderResultadoEvento, renderResumenTemporada,
-  renderConvocatoria, renderFichajes, renderRetiro,
+  renderConvocatoria, renderFichajes, renderRetiro, renderPartido, renderCelebracion,
   inicializarLogrosUI, mostrarLogroToast, renderTrayectoria,
 } from "./ui.js";
 import { comprobarLogros } from "./logros.js";
@@ -47,6 +50,7 @@ function cargar() {
     if (!raw) return null;
     const guardado = JSON.parse(raw);
     if (!esGuardadoValido(guardado)) { borrarGuardado(); return null; }
+    completarJugador(guardado.jugador);
     return guardado;
   } catch (e) { return null; }
 }
@@ -114,54 +118,93 @@ function pantallaEntrenamiento() {
   });
 }
 
-function pantallaEventoPretemporada() {
-  const evento = generarEvento(EVENTOS_PRETEMPORADA);
-  renderEvento(estado.jugador, evento, "Pretemporada", {
+/* Una situación: se elige, se resuelve y se enseña cómo ha salido. */
+function pantallaEvento(evento, titulo, alTerminar) {
+  renderEvento(estado.jugador, evento, titulo, {
+    requisito: (opcion) => requisitoPendiente(estado.jugador, opcion),
     onElegir: (opcion) => {
       const resultado = resolverOpcion(estado.jugador, opcion);
       refrescarCabecera();
-      renderResultadoEvento(resultado, {
-        onContinuar: () => {
-          if (Math.random() < 0.5) pantallaEventoTemporada();
-          else pantallaSimularTemporada();
-        },
-      });
+      renderResultadoEvento(resultado, { onContinuar: alTerminar });
     },
   });
 }
 
-function pantallaEventoTemporada() {
-  const evento = generarEvento(EVENTOS_TEMPORADA);
-  renderEvento(estado.jugador, evento, "Mitad de temporada", {
-    onElegir: (opcion) => {
-      const resultado = resolverOpcion(estado.jugador, opcion);
-      refrescarCabecera();
-      renderResultadoEvento(resultado, { onContinuar: pantallaSimularTemporada });
-    },
+function pantallaEventoPretemporada() {
+  pantallaEvento(generarEvento(estado.jugador, EVENTOS_PRETEMPORADA), "Pretemporada", pantallaMitadTemporada);
+}
+
+/* A mitad de curso cada año es distinto: puede volver una decisión antigua,
+   pasar algo nuevo, tocar un cara a cara con tu rival... o nada. */
+function pantallaMitadTemporada() {
+  const { jugador } = estado;
+  const duelo = jugador.edad > 16 && Math.random() < 0.28;
+  const evento = consecuenciaPendiente(jugador)
+    || (Math.random() < (duelo ? 0.4 : 0.8) ? generarEvento(jugador, EVENTOS_TEMPORADA) : null);
+  const seguir = duelo ? pantallaDuelo : pantallaSimularTemporada;
+  if (evento) pantallaEvento(evento, "Mitad de temporada", seguir);
+  else seguir();
+}
+
+/* Un partido jugado punto a punto. `alTerminar` recibe si se ha ganado. */
+function pantallaPartido(tipo, alTerminar) {
+  const partido = crearPartido(estado.jugador, tipo);
+  renderPartido(estado.jugador, partido, {
+    onJugada: () => siguienteJugada(estado.jugador, partido),
+    probabilidades: probabilidadesJugada,
+    onElegir: (jugada, zona, t) => jugarPunto(partido, jugada, zona, t),
+    onFin: alTerminar,
+  });
+}
+
+function pantallaDuelo() {
+  pantallaPartido("duelo", (ganado) => {
+    aplicarDuelo(estado.jugador, ganado);
+    pantallaSimularTemporada();
   });
 }
 
 function pantallaSimularTemporada() {
   const resultado = simularTemporada(estado.jugador);
+  if (!resultado.decisivo) { pantallaResumen(resultado); return; }
+  pantallaPartido(resultado.decisivo, (ganado) => {
+    cerrarDecisivo(estado.jugador, resultado, ganado);
+    pantallaResumen(resultado);
+  });
+}
+
+function pantallaResumen(resultado) {
   resultado.finanzas = aplicarResultadoTemporada(estado.jugador, resultado);
   refrescarCabecera();
   guardar();
-  comprobarYNotificarLogros({ resultado });
-  renderResumenTemporada(estado.jugador, resultado, {
-    onContinuar: () => pantallaComprobarSeleccion(),
-  });
+
+  const motivos = [];
+  if (resultado.esCampeon) motivos.push("liga");
+  if (resultado.copa) motivos.push("copa");
+  if (resultado.ascensoDivision) motivos.push("ascenso");
+  const seguir = () => {
+    if (motivos.length) { renderCelebracion(estado.jugador, { tipo: motivos.shift() }, { onContinuar: seguir }); return; }
+    comprobarYNotificarLogros({ resultado });
+    renderResumenTemporada(estado.jugador, resultado, { onContinuar: pantallaComprobarSeleccion });
+  };
+  seguir();
 }
 
 function pantallaComprobarSeleccion() {
   const info = comprobarSeleccionNacional(estado.jugador);
-  refrescarCabecera();
-  comprobarYNotificarLogros({ convocatoria: info });
-  if (info && info.convocado) {
-    guardar();
-    renderConvocatoria(estado.jugador, info, { onContinuar: pantallaSiguientePaso });
-  } else {
+  if (!info) { pantallaSiguientePaso(); return; }
+  guardar();
+  const torneo = info.torneoResultado;
+  const seguir = () => {
+    refrescarCabecera();
+    comprobarYNotificarLogros({ convocatoria: info });
     pantallaSiguientePaso();
-  }
+  };
+  renderConvocatoria(estado.jugador, info, {
+    onContinuar: () => (torneo?.resultado.includes("edalla")
+      ? renderCelebracion(estado.jugador, { tipo: "medalla", ...torneo }, { onContinuar: seguir })
+      : seguir()),
+  });
 }
 
 function pantallaSiguientePaso() {

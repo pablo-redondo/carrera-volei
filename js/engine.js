@@ -1,8 +1,8 @@
 import {
   ATRIBUTOS, POSICIONES, PAISES,
-  EVENTOS_PRETEMPORADA, EVENTOS_TEMPORADA, EVENTOS_ECONOMICOS, TORNEOS,
-  FRASES_CAMPEON, FRASES_TEMPORADA_DIFICIL,
+  EVENTOS_ECONOMICOS, TORNEOS,
 } from "./data.js";
+import { CONSECUENCIAS, PARTIDOS, JUGADAS, JUGADAS_PUESTO, RIVALES, TITULARES } from "./eventos.js";
 
 const EDAD_INICIAL = 16;
 const EDAD_RETIRO_OBLIGATORIO = 38;
@@ -47,7 +47,7 @@ function crearJugador({ nombre, dorsal, paisId, posicionId, reparto, clubNombre,
   const segunda = PAISES[paisId].ligas.segunda;
   const clubInicial = segunda.clubes.find((c) => c.nombre === clubNombre) || pick(segunda.clubes);
 
-  return {
+  return completarJugador({
     nombre: nombre || "Jugador/a",
     dorsal: clamp(Number(dorsal) || randInt(1, 99), 1, 99),
     paisId,
@@ -75,7 +75,18 @@ function crearJugador({ nombre, dorsal, paisId, posicionId, reparto, clubNombre,
     },
     historialTemporadas: [],
     retirado: false,
-  };
+  });
+}
+
+/* Memoria de la historia: el rival, los eventos ya vividos y las decisiones
+   que aún tienen que volver. Se añade también a las partidas guardadas antes
+   de que existiera, para que se puedan seguir jugando. */
+function completarJugador(jugador) {
+  jugador.rival ||= { nombre: pick(RIVALES), dorsal: randInt(1, 20), v: 0, d: 0 };
+  jugador.eventosVistos ||= [];
+  jugador.pendientes ||= [];
+  jugador.decisivos ||= { v: 0, d: 0 };
+  return jugador;
 }
 
 function calcularOverall(jugador) {
@@ -140,7 +151,37 @@ function aplicarEntrenamiento(jugador, focoId) {
 }
 
 /* ---------------- eventos aleatorios ---------------- */
-function generarEvento(pool) { return pick(pool); }
+/* Un evento que encaje con el momento de la carrera y que no haya salido ya.
+   Solo se repite cuando se agotan los posibles, y entonces el más antiguo. */
+function generarEvento(jugador, pool) {
+  const vistos = jugador.eventosVistos;
+  const posibles = pool.filter((e) => !(e.unaVez && vistos.includes(e.id)) && (!e.si || e.si(jugador)));
+  const nuevos = posibles.filter((e) => !vistos.includes(e.id));
+  // Los que tienen condición hablan de ti: salen con el doble de frecuencia.
+  const evento = nuevos.length
+    ? elegirPonderado(nuevos.map((e) => ({ prob: e.si ? 2 : 1, e }))).e
+    : posibles.reduce((a, b) => (vistos.lastIndexOf(a.id) <= vistos.lastIndexOf(b.id) ? a : b));
+  jugador.eventosVistos = [...vistos.filter((id) => id !== evento.id), evento.id];
+  return evento;
+}
+
+/* Una decisión de hace años que vuelve esta temporada, si toca. */
+function consecuenciaPendiente(jugador) {
+  const i = jugador.pendientes.findIndex((p) => p.edad <= jugador.edad && CONSECUENCIAS[p.id]);
+  if (i < 0) return null;
+  const [p] = jugador.pendientes.splice(i, 1);
+  jugador.consecuencias = (jugador.consecuencias || 0) + 1;
+  const hace = jugador.edad - p.desde;
+  return { ...CONSECUENCIAS[p.id], titulo: `Lo decidiste hace ${hace} ${hace === 1 ? "año" : "años"}` };
+}
+
+/* Qué le falta para poder elegir una opción ("pide"); null si puede. */
+function requisitoPendiente(jugador, opcion) {
+  for (const [clave, minimo] of Object.entries(opcion.pide || {})) {
+    if ((jugador.atributos[clave] ?? jugador[clave] ?? 0) < minimo) return { clave, minimo };
+  }
+  return null;
+}
 
 function aplicarEfectoEvento(jugador, efecto) {
   const resumen = [];
@@ -168,25 +209,11 @@ function aplicarEfectoEvento(jugador, efecto) {
 function resolverOpcion(jugador, opcion) {
   const resultado = elegirPonderado(opcion.resultados);
   aplicarEfectoEvento(jugador, resultado.efecto);
+  if (resultado.siembra) {
+    const { id, en } = resultado.siembra;
+    jugador.pendientes.push({ id, desde: jugador.edad, edad: jugador.edad + randInt(...en) });
+  }
   return resultado;
-}
-
-/* Reparto de probabilidades de una opción, en porcentaje, para enseñar al
-   jugador qué se juega antes de decidir. */
-function probabilidadesOpcion(opcion) {
-  const total = opcion.resultados.reduce((s, r) => s + r.prob, 0) || 1;
-  const pct = (signo) => opcion.resultados
-    .filter((r) => (r.signo || "neutro") === signo)
-    .reduce((s, r) => s + r.prob, 0) / total * 100;
-
-  const bien = Math.round(pct("bien"));
-  const mal = Math.round(pct("mal"));
-  return {
-    bien,
-    mal,
-    neutro: Math.max(0, 100 - bien - mal),      // absorbe el redondeo
-    segura: opcion.resultados.length === 1,
-  };
 }
 
 /* ---------------- simulación de temporada ---------------- */
@@ -197,19 +224,21 @@ function simularTemporada(jugador) {
   const clubesLiga = liga.clubes;
   const nClubes = clubesLiga.length;
 
-  const fuerzaEquipo = clamp(overall * 0.5 + liga.nivelLiga * 3 + jugador.club.prestigio * 2.5 + randInt(-6, 6), 5, 99);
+  const fuerzaEquipo = clamp(overall * 0.5 + liga.nivelLiga * 3 + jugador.club.prestigio * 2.5 + (jugador.moral - 70) / 6 + randInt(-6, 6), 5, 99);
   const promedioLiga = 15 + liga.nivelLiga * 6.5;
   const diferencia = fuerzaEquipo - promedioLiga;
 
-  let posicion = clamp(Math.round((nClubes + 1) / 2 - diferencia / 9 + randInt(-1, 1)), 1, nClubes);
+  let posicion = clamp(Math.round((nClubes + 1) / 2 - (diferencia - 4) / 9 + randInt(-2, 2)), 1, nClubes);
 
-  const esCampeon = posicion === 1 && Math.random() < 0.5;
-  const copa = posicion <= 3 && Math.random() < 0.12;
   const temporadaDificil = posicion >= nClubes - 1 && Math.random() < 0.5;
 
-  // Ascenso/descenso automático de TU club según lo que hagáis esta temporada
-  const ascensoDivision = divisionJugada === "segunda" && (esCampeon || (posicion <= 2 && Math.random() < 0.25));
-  const descensoDivision = divisionJugada === "primera" && posicion >= nClubes - 1 && Math.random() < 0.4;
+  // Los títulos, los ascensos y la permanencia no caen del cielo: se deciden
+  // en un último partido que juega el usuario (ver cerrarDecisivo).
+  let decisivo = null;
+  if (posicion === 1) decisivo = "liga";
+  else if (divisionJugada === "segunda" && posicion === 2 && Math.random() < 0.4) decisivo = "ascenso";
+  else if (divisionJugada === "primera" && posicion >= nClubes - 1) decisivo = "permanencia";
+  else if (posicion <= 3 && Math.random() < 0.25) decisivo = "copa";
 
   // Riesgo de lesión
   const riesgoLesion = clamp(
@@ -240,14 +269,97 @@ function simularTemporada(jugador) {
     stats = { puntosTotales, acesTotales, bloqueosTotales, recepcionPct: null, defensasTotales: 0 };
   }
 
-  const resultado = {
-    overall, fuerzaEquipo, posicion, nClubes, divisionJugada,
-    esCampeon, copa, temporadaDificil, ascensoDivision, descensoDivision,
-    lesionado, titular, partidosJugados, stats,
-    fraseFinal: esCampeon ? pick(FRASES_CAMPEON) : (temporadaDificil ? pick(FRASES_TEMPORADA_DIFICIL) : null),
+  return {
+    overall, fuerzaEquipo, posicion, nClubes, divisionJugada, decisivo,
+    esCampeon: false, copa: false, ascensoDivision: false, descensoDivision: false,
+    temporadaDificil, lesionado, titular, partidosJugados, stats,
   };
+}
 
-  return resultado;
+/* Traslada a la temporada lo que ha pasado en el partido decisivo. */
+function cerrarDecisivo(jugador, resultado, ganado) {
+  const tipo = resultado.decisivo;
+  resultado.partido = { tipo, ganado };
+  jugador.decisivos[ganado ? "v" : "d"]++;
+  if (tipo === "liga") {
+    resultado.esCampeon = ganado;
+    resultado.ascensoDivision = resultado.divisionJugada === "segunda" && (ganado || Math.random() < 0.25);
+    if (!ganado) resultado.posicion = 2;
+    // Quien gana la liga llega a veces también a la copa.
+    resultado.copa = ganado && Math.random() < 0.15;
+  } else if (tipo === "copa") resultado.copa = ganado;
+  else if (tipo === "ascenso") resultado.ascensoDivision = ganado;
+  else if (tipo === "permanencia") resultado.descensoDivision = !ganado;
+}
+
+/* ---------------- punto decisivo ----------------
+   Al mejor de tres jugadas. En cada una la pista se divide en zonas y cada
+   zona tiene una probabilidad de éxito que cambia con el tiempo: la que se ve
+   en pantalla es exactamente la que se sortea al elegir. */
+const SEGUNDOS_JUGADA = 6.5;
+
+function crearPartido(jugador, tipo) {
+  const datos = PARTIDOS[tipo];
+  const liga = divisionLiga(jugador.club.paisId, jugador.club.division);
+  const contrario = pick(liga.clubes.filter((c) => c.nombre !== jugador.club.nombre));
+  return {
+    tipo, ...datos, contrario: contrario.nombre, puntos: [0, 0], jugada: 0,
+    ...(tipo === "duelo" && { titulo: `Contra ${jugador.rival.nombre}`, rival: { ...jugador.rival } }),
+  };
+}
+
+function siguienteJugada(jugador, partido) {
+  const secuencia = JUGADAS_PUESTO[jugador.posicionId];
+  const id = secuencia[partido.jugada++ % secuencia.length];
+  const tipo = JUGADAS[id];
+  const zonas = tipo.filas * 3;
+  const nivel = jugador.atributos[tipo.atributo] * 0.6 + calcularOverall(jugador) * 0.4;
+  return {
+    id, ...tipo, zonas, segundos: SEGUNDOS_JUGADA,
+    tope: clamp(41 + nivel * 0.42 + (jugador.moral - 70) * 0.15 - partido.dureza, 34, 86),
+    objetivo: randInt(0, zonas - 1),
+    // Cada zona se tapa y se destapa a su ritmo, como una defensa que bascula.
+    ritmos: Array.from({ length: zonas }, () => [0.9 + Math.random() * 1.3, Math.random() * Math.PI * 2, 0.72 + Math.random() * 0.28]),
+  };
+}
+
+/* Probabilidad (0-100) de cada zona a los `t` segundos de empezar. */
+function probabilidadesJugada(jugada, t) {
+  const { tope, zonas, ritmos, objetivo, segundos } = jugada;
+  if (jugada.modo === "hueco") {
+    return ritmos.map(([w, fase, techo]) => Math.round(clamp(tope * techo * (0.55 + 0.45 * Math.sin(t * w + fase)), 5, 95)));
+  }
+  // Lectura: la certeza sube con el tiempo, pero pasado el momento se llega tarde.
+  const x = clamp(t / segundos, 0, 1);
+  const certeza = 1 / zonas + (1 - 1 / zonas) * clamp(x / 0.62, 0, 1) ** 1.5;
+  const llegada = x < 0.6 ? 1 : 1 - (x - 0.6) / 0.4 * 0.85;
+  const resto = (1 - certeza) / (zonas - 1);
+  // Las demás zonas engañan: se reparten la duda de forma desigual.
+  const pesos = ritmos.map(([w, fase], i) => (i === objetivo ? 0 : 1 + 0.8 * Math.sin(t * w * 2 + fase)));
+  const suma = pesos.reduce((a, b) => a + b, 0) || 1;
+  return pesos.map((p, i) => {
+    const c = i === objetivo ? certeza : resto * (zonas - 1) * p / suma;
+    return Math.round(clamp(tope * c * llegada, 2, 95));
+  });
+}
+
+/* Resuelve la jugada (zona null = se acabó el tiempo) y apunta el punto. */
+function jugarPunto(partido, jugada, zona, t) {
+  const acierto = zona !== null && Math.random() * 100 < probabilidadesJugada(jugada, t)[zona];
+  partido.puntos[acierto ? 0 : 1]++;
+  const fin = Math.max(...partido.puntos) >= 2;
+  return { acierto, fin, ganado: fin && partido.puntos[0] > partido.puntos[1] };
+}
+
+/* El cara a cara con el rival a mitad de temporada. */
+function aplicarDuelo(jugador, ganado) {
+  jugador.rival[ganado ? "v" : "d"]++;
+  aplicarEfectoEvento(jugador, ganado ? { reputacion: 5, moral: 6 } : { moral: -4 });
+}
+
+/* Titular de prensa que resume el año. */
+function titularTemporada(jugador, resultado) {
+  return pick(TITULARES.find((t) => t.si(jugador, resultado)).textos);
 }
 
 /* Ingresos de la temporada: sueldo según club y nivel, menos gastos
@@ -270,6 +382,7 @@ function calcularFinanzasTemporada(jugador, overall) {
 }
 
 function aplicarResultadoTemporada(jugador, resultado) {
+  resultado.fraseFinal = titularTemporada(jugador, resultado);
   const e = jugador.estadisticasCarrera;
   e.puntosTotales += resultado.stats.puntosTotales;
   e.partidosTotales += resultado.partidosJugados;
@@ -298,7 +411,7 @@ function aplicarResultadoTemporada(jugador, resultado) {
     overall: resultado.overall,
     ...resultado.stats,
     partidosJugados: resultado.partidosJugados,
-    titulos: resultado.esCampeon ? ["Liga"] : (resultado.copa ? ["Copa"] : []),
+    titulos: [resultado.esCampeon && "Liga", resultado.copa && "Copa"].filter(Boolean),
   });
 
   const finanzas = calcularFinanzasTemporada(jugador, resultado.overall);
@@ -452,7 +565,8 @@ function calcularLegado(jugador) {
 export {
   EDAD_INICIAL, EDAD_RETIRO_OBLIGATORIO, equiposIniciales,
   crearJugador, calcularOverall, calcularOverallMedio, calcularOverallMaximo, aplicarEntrenamiento,
-  generarEvento, aplicarEfectoEvento, resolverOpcion, probabilidadesOpcion,
+  completarJugador, generarEvento, consecuenciaPendiente, requisitoPendiente, resolverOpcion,
+  crearPartido, siguienteJugada, probabilidadesJugada, jugarPunto, aplicarDuelo, cerrarDecisivo,
   simularTemporada, aplicarResultadoTemporada,
   comprobarSeleccionNacional, generarOfertas, ficharPorClub,
   calcularLegado, clamp, randInt,

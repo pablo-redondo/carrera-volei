@@ -6,6 +6,7 @@ import {
 import { LOGROS, cargarDesbloqueados } from "./logros.js";
 import { escudoClub, trofeoSvg, ico, colorClub, banderaSvg, camisetaSvg } from "./graficos.js";
 import { iniciarPortada } from "./portada.js";
+import { lanzarConfeti } from "./celebracion.js";
 
 const $pantalla = () => document.getElementById("pantalla");
 const $ficha = () => document.getElementById("ficha");
@@ -78,12 +79,17 @@ function encajar(raiz) {
   if (!document.body.classList.contains("marco-fijo")) return;
   // Las que recortan a propósito (la camiseta que se sale) no cuentan.
   if (getComputedStyle(raiz).overflowY !== "visible") return;
-  const sobra = () => raiz.scrollHeight - raiz.clientHeight > 1;
+  // El último bloque puede comerse el margen de abajo sin llegar a desbordar:
+  // también cuenta, porque se queda pegado al borde.
+  const ultimo = raiz.lastElementChild;
+  const corta = () => raiz.scrollHeight - raiz.clientHeight > 1;
+  const sobra = () => corta()
+    || ultimo.getBoundingClientRect().bottom > raiz.getBoundingClientRect().bottom - parseFloat(getComputedStyle(raiz).paddingBottom) * (raiz.style.zoom || 1) + 2;
   // Se baja poco a poco: al reducir, los textos se reparten en menos líneas
   // y una regla de tres directa encogería más de la cuenta.
   for (let z = .96; sobra() && z >= ZOOM_MINIMO; z -= .04) raiz.style.zoom = z.toFixed(2);
   // Último recurso: si ni al mínimo cabe, mejor desplazar dentro que cortar.
-  if (sobra()) raiz.classList.add("desborda");
+  if (corta()) raiz.classList.add("desborda");
 }
 
 function encajarTodo() {
@@ -819,8 +825,8 @@ function resumenEfecto(efecto) {
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
     .slice(0, 2)
     .map(([clave, valor]) => {
-      const cifra = clave === "dinero" ? `${conSigno(Math.round(valor / 1000))}K €` : conSigno(valor);
-      return `${cifra}\u00a0${nombreEfecto(clave).toLowerCase()}`;
+      if (clave === "dinero") return `${Math.abs(valor) < 1000 ? conSigno(valor) : `${conSigno(Math.round(valor / 1000))}K`}\u00a0€`;
+      return `${conSigno(valor)}\u00a0${nombreEfecto(clave).toLowerCase()}`;
     })
     .join(", ");
 }
@@ -832,9 +838,10 @@ function renderEvento(jugador, evento, titulo, cb) {
     // `prob` es un peso, no un porcentaje: hay que normalizarlo sobre el
     // total igual que hace el motor al sortear el desenlace.
     const total = op.resultados.reduce((s, r) => s + r.prob, 0) || 1;
+    const falta = cb.requisito(op);
     return `
-      <button type="button" class="apuesta" data-idx="${i}">
-        <span class="apuesta-titulo">${escapar(op.texto)}</span>
+      <button type="button" class="apuesta${falta ? " cerrada" : ""}" data-idx="${i}" ${falta ? "disabled" : ""}>
+        <span class="apuesta-titulo">${escapar(op.texto)}${falta ? `<small>Necesitas ${falta.minimo.toLocaleString("es-ES")}${falta.clave === "dinero" ? " € ahorrados" : ` de ${nombreEfecto(falta.clave).toLowerCase()}`}</small>` : ""}</span>
         <span class="apuesta-franjas">
           ${op.resultados.map((r) => {
             const p = Math.round(r.prob / total * 100);
@@ -847,10 +854,10 @@ function renderEvento(jugador, evento, titulo, cb) {
   pintarPantalla(`
     <div class="panel-juego panel-evento">
       <div>
-        <p class="previa">${escapar(titulo)}</p>
-        <h2 class="pregunta">${evento.texto(jugador)}</h2>
+        <p class="previa">${escapar(evento.titulo || titulo)}</p>
+        <h2 class="pregunta">${escapar(evento.texto(jugador))}</h2>
       </div>
-      <div class="apuestas">${opciones}</div>
+      <div class="apuestas${evento.opciones.length > 2 ? " tres" : ""}">${opciones}</div>
     </div>
   `);
   document.querySelectorAll("[data-idx]").forEach((el) => {
@@ -880,6 +887,7 @@ function renderResultadoEvento(resultado, cb) {
         <h2 ${titular(DESENLACE[signo], 99)}>${DESENLACE[signo]}</h2>
         <p class="desenlace-texto">${escapar(resultado.texto)}</p>
         <ul class="efectos">${efectos}</ul>
+        ${resultado.siembra ? '<p class="volvera">Esto volverá dentro de unos años.</p>' : ""}
       </div>
       <div class="cinta" aria-hidden="true">
         <span class="cinta-campo">Tu campo</span><span class="cinta-campo">Su campo</span>
@@ -932,6 +940,182 @@ function renderResultadoEvento(resultado, cb) {
 }
 
 /* ================= RESUMEN DE TEMPORADA ================= */
+/* ================= PUNTO DECISIVO =================
+   Un partido se juega aquí de verdad: la pista son zonas con tu probabilidad
+   en vivo y hay que elegir dónde y, sobre todo, cuándo. Los números los da el
+   motor (cb.probabilidades) y son los mismos que luego se sortean. */
+function renderPartido(jugador, partido, cb) {
+  const { rival } = partido;
+  const duelo = rival
+    ? `${rival.v + rival.d ? `Lleváis ${rival.v}-${rival.d}` : "Primera vez que os cruzáis"}. Esta temporada juega en ${partido.contrario}.`
+    : `Enfrente, ${partido.contrario}.`;
+  pintarPantalla(`
+    <div class="panel-juego panel-partido">
+      <div class="partido-cab">
+        <h2 ${titular(partido.titulo, 99)}>${escapar(partido.titulo)}</h2>
+        <p class="marcador" aria-label="Marcador"><b>0</b><b>0</b></p>
+      </div>
+      <div class="partido-pista">
+        <div class="partido-previa">
+          <p class="partido-premio">${escapar(partido.premio)}</p>
+          <p class="nota">${escapar(duelo)} Al mejor de tres jugadas: cada zona de la pista muestra tu probabilidad de acertar, y cambia en directo.</p>
+        </div>
+      </div>
+      <div class="partido-pie"><button type="button" class="accion" id="btn-jugar">Saltar a la pista</button></div>
+    </div>
+  `);
+  const panel = document.querySelector(".panel-partido");
+  const pista = panel.querySelector(".partido-pista");
+  const pie = panel.querySelector(".partido-pie");
+  const [mio, suyo] = panel.querySelectorAll(".marcador b");
+  const vivo = () => panel.isConnected;
+  const quieto = sinMovimiento();
+  const luego = (ms, fn) => setTimeout(() => { if (vivo()) fn(); }, ms);
+
+  function sello(texto, clase) {
+    const el = document.createElement("p");
+    el.className = `sello ${clase}`;
+    el.setAttribute("role", "status");
+    el.style.setProperty("--ancho", anchoTexto(texto).toFixed(3));
+    el.textContent = texto;
+    pista.append(el);
+  }
+
+  function jugar() {
+    const jugada = cb.onJugada();
+    const lectura = jugada.modo === "lectura";
+    pista.innerHTML = `
+      <div class="zonas filas-${jugada.filas}${lectura ? " propia" : ""}">
+        ${Array.from({ length: jugada.zonas }, (_, i) => `<button type="button" class="zona" data-zona="${i}">${jugada.etiquetas ? `<small>${jugada.etiquetas[i]}</small>` : ""}<b></b></button>`).join("")}
+      </div>
+      <span class="partido-balon" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#ico-balon"/></svg></span>`;
+    pie.innerHTML = `<p class="orden"><b>${jugada.orden}</b><span>${jugada.ayuda}</span></p><span class="crono"><i></i></span>`;
+    const zonas = [...pista.querySelectorAll(".zona")];
+    const cifras = zonas.map((z) => z.querySelector("b"));
+    const barra = pie.querySelector(".crono i");
+    const balon = pista.querySelector(".partido-balon");
+    let t = 0, anterior = 0, pintado = -1, elegido = false;
+
+    const pintar = () => {
+      cb.probabilidades(jugada, t).forEach((p, i) => {
+        zonas[i].style.setProperty("--p", p / 100);
+        cifras[i].textContent = `${p}%`;
+      });
+    };
+    function fotograma(ahora) {
+      if (elegido || !vivo()) return;
+      t += Math.min(.05, (ahora - anterior) / 1000 || 0);
+      anterior = ahora;
+      if (t >= jugada.segundos) { elegir(null); return; }
+      barra.style.transform = `scaleX(${1 - t / jugada.segundos})`;
+      // Las cifras cambian unas diez veces por segundo: más no se podrían leer.
+      if (t - pintado > .09) { pintado = t; pintar(); }
+      requestAnimationFrame(fotograma);
+    }
+
+    function elegir(zona) {
+      if (elegido) return;
+      elegido = true;
+      const r = cb.onElegir(jugada, zona, pintado < 0 ? t : pintado);
+      zonas.forEach((z) => { z.disabled = true; });
+      if (zona !== null) zonas[zona].classList.add("elegida");
+      const destino = lectura ? jugada.objetivo : zona;
+      const llegar = () => {
+        if (zona !== null) zonas[zona].classList.add(r.acierto ? "bien" : "mal");
+        const texto = r.acierto ? jugada.exito : zona === null ? "Demasiado tarde" : jugada.fallo[Math.floor(Math.random() * jugada.fallo.length)];
+        sello(texto, r.acierto ? "bien" : "mal");
+        (r.acierto ? mio : suyo).textContent = partido.puntos[r.acierto ? 0 : 1];
+        luego(quieto ? 1500 : 1250, () => (r.fin ? terminar(r.ganado) : jugar()));
+      };
+      if (quieto || destino === null) { llegar(); return; }
+      const caja = pista.getBoundingClientRect(), z = zonas[destino].getBoundingClientRect();
+      // Con la pantalla reducida por encajar(), las medidas vienen a escala.
+      const escala = caja.width / pista.offsetWidth;
+      const x = (z.left + z.width / 2 - caja.left) / escala, y = (z.top + z.height / 2 - caja.top) / escala;
+      const x0 = pista.offsetWidth / 2, y0 = lectura ? -40 : pista.offsetHeight + 40;
+      balon.classList.add("en-vuelo");
+      balon.animate([
+        { transform: `translate(${x0}px, ${y0}px) translate(-50%, -50%) scale(${lectura ? .5 : 1.5}) rotate(0deg)` },
+        { transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(1) rotate(420deg)` },
+      ], { duration: 360, easing: "cubic-bezier(.3,.1,.8,.7)", fill: "forwards" }).onfinish = () => { if (vivo()) llegar(); };
+    }
+
+    zonas.forEach((z, i) => { z.onclick = () => elegir(i); });
+    panel.onkeydown = (ev) => { const n = Number(ev.key); if (n >= 1 && n <= zonas.length) elegir(n - 1); };
+    zonas[0].focus({ preventScroll: true });
+    if (quieto) {
+      // Sin movimiento no hay reloj: una foto fija de la jugada, sin prisa.
+      t = lectura ? jugada.segundos * .5 : Math.random() * 6;
+      pie.querySelector(".crono").remove();
+      pintar();
+    } else requestAnimationFrame(fotograma);
+    programarEncaje();
+  }
+
+  function terminar(ganado) {
+    panel.onkeydown = null;
+    panel.classList.add(ganado ? "bien" : "mal");
+    pista.innerHTML = "";
+    sello(ganado ? "¡Victoria!" : "Derrota", "final");
+    pie.innerHTML = '<button type="button" class="accion" id="btn-continuar">Continuar</button>';
+    const boton = document.getElementById("btn-continuar");
+    boton.onclick = () => cb.onFin(ganado);
+    boton.focus({ preventScroll: true });
+    programarEncaje();
+  }
+
+  document.getElementById("btn-jugar").onclick = jugar;
+}
+
+/* ================= CELEBRACIÓN =================
+   A pantalla completa, por encima de todo: rayos, letras que caen una a una,
+   el trofeo que sube y confeti que se lanza al tocar. */
+function renderCelebracion(jugador, motivo, cb) {
+  const pais = PAISES[jugador.paisId];
+  const club = colorClub(jugador.club.nombre);
+  const casos = {
+    liga: { lineas: ["La liga", "es vuestra"], pieza: trofeoSvg("liga", 200) },
+    copa: { lineas: ["La copa", "es vuestra"], pieza: trofeoSvg("copa", 200) },
+    ascenso: { lineas: ["Ya sois", "de primera"], pieza: escudoClub(jugador.club.nombre, 200) },
+    medalla: { lineas: [sinIcono(motivo.resultado || "").replace(/^medalla de /i, ""), `para ${pais.nombre}`], pieza: trofeoSvg(motivo.resultado || "", 200) },
+  };
+  const { lineas, pieza } = casos[motivo.tipo];
+  const seleccion = motivo.tipo === "medalla";
+  const [fondo, acento] = seleccion ? [pais.kit.detalle, pais.kit.base] : [club.base, club.acento];
+  const cinta = `${seleccion ? `${pais.nombre} · ${motivo.torneo}` : jugador.club.nombre} · ${jugador.nombre} · ${jugador.dorsal} · `;
+
+  const el = document.createElement("div");
+  el.className = `celebracion ${motivo.tipo}`;
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  el.setAttribute("aria-label", lineas.join(" "));
+  let n = 0;
+  el.innerHTML = `
+    <div class="cele-rayos" aria-hidden="true"></div>
+    <canvas aria-hidden="true"></canvas>
+    <div class="cele-centro" aria-hidden="true">
+      <div class="cele-pieza">${pieza}</div>
+      ${lineas.map((l) => `<p class="cele-linea" style="--ancho:${anchoTexto(l).toFixed(3)}">${[...l].map((c) => `<span style="--n:${n++}">${c === " " ? "&nbsp;" : escapar(c)}</span>`).join("")}</p>`).join("")}
+    </div>
+    <div class="cele-cinta" aria-hidden="true"><span>${escapar(cinta.repeat(8))}</span><span>${escapar(cinta.repeat(8))}</span></div>
+    <button type="button" class="accion">Continuar<small>${sinMovimiento() ? "" : "O toca la pantalla: hay confeti de sobra"}</small></button>`;
+  tenir(el, fondo, acento);
+  document.body.append(el);
+
+  const boton = el.querySelector(".accion");
+  if (!sinMovimiento()) {
+    const lanzar = lanzarConfeti(el.querySelector("canvas"), [acento, CREMA, "#ffc23d", acento]);
+    el.addEventListener("pointerdown", (ev) => { if (!ev.target.closest("button")) lanzar(ev.clientX, ev.clientY); });
+  }
+  boton.focus({ preventScroll: true });
+  boton.onclick = () => {
+    boton.onclick = null;
+    cb.onContinuar();
+    el.classList.add("fuera");
+    setTimeout(() => el.remove(), sinMovimiento() ? 0 : 380);
+  };
+}
+
 const cifra = (valor, rotulo, sufijo = "") => `
   <div><dd data-contador="${valor}" data-sufijo="${sufijo}">0${sufijo}</dd><dt>${rotulo}</dt></div>`;
 
@@ -944,6 +1128,9 @@ function renderResumenTemporada(jugador, resultado, cb) {
   if (resultado.descensoDivision) hechos.push(["mal", "flecha-abajo", "Descenso a 2ª división"]);
   if (resultado.temporadaDificil && !resultado.descensoDivision) hechos.push(["mal", "flecha-abajo", "Temporada difícil"]);
   if (resultado.lesionado) hechos.push(["mal", "lesion", "Lesión"]);
+  const { partido } = resultado;
+  if (partido && !partido.ganado && partido.tipo !== "permanencia") hechos.push(["mal", "flecha-abajo", { liga: "Final de liga perdida", copa: "Final de copa perdida", ascenso: "Sin ascenso" }[partido.tipo]]);
+  if (partido?.ganado && partido.tipo === "permanencia") hechos.push(["bien", "flecha-arriba", "Permanencia salvada"]);
   hechos.push(["", resultado.titular ? "liderazgo" : "descanso", resultado.titular ? "Titular habitual" : "Has sido suplente"]);
 
   const trofeos = [];
@@ -967,7 +1154,7 @@ function renderResumenTemporada(jugador, resultado, cb) {
         </ol>
       </div>
       ${trofeos.length ? `<div class="podio">${trofeos.map(([tipo, txt]) => `<p>${trofeoSvg(tipo, 60)}<b>${txt}</b></p>`).join("")}</div>` : ""}
-      ${resultado.fraseFinal ? `<p class="frase">${resultado.fraseFinal}</p>` : ""}
+      ${resultado.fraseFinal ? `<p class="frase">«${escapar(resultado.fraseFinal)}»</p>` : ""}
       <ul class="hechos">${hechos.map(([clase, icono, txt]) => `<li class="${clase}">${ico(icono)} ${txt}</li>`).join("")}</ul>
       <dl class="cifras">${cifras.map((c) => cifra(...c)).join("")}</dl>
       ${fin ? `<p class="cuentas">${euros(fin.neto)} ahorrados esta temporada.${fin.evento ? ` ${escapar(fin.evento.texto)} (${euros(fin.evento.delta)})` : ""}</p>` : ""}
@@ -982,6 +1169,7 @@ function renderResumenTemporada(jugador, resultado, cb) {
 function renderConvocatoria(jugador, info, cb) {
   const pais = PAISES[jugador.paisId];
   const torneo = info.torneoResultado;
+  // Con medalla, el resultado no se adelanta: se descubre en la celebración.
   const medalla = torneo && esMedalla(torneo.resultado);
   pintarPantalla(`
     <div class="panel-juego panel-convocatoria">
@@ -989,10 +1177,10 @@ function renderConvocatoria(jugador, info, cb) {
         <p class="previa">Te llama</p>
         <h2 ${titular(pais.nombre)}>${escapar(pais.nombre)}</h2>
         <p class="nota">La selección ${escapar(pais.gentilicio)} cuenta contigo${torneo ? ` para el torneo: <b>${escapar(torneo.torneo)}</b>` : ""}.</p>
-        ${torneo ? `<p class="torneo">${medalla ? trofeoSvg(torneo.resultado, 60) : ""}<b>${escapar(sinIcono(torneo.resultado))}</b></p>` : ""}
+        ${torneo && !medalla ? `<p class="torneo"><b>${escapar(sinIcono(torneo.resultado))}</b></p>` : ""}
       </div>
       <div class="convocatoria-camisa">${camisaPuesta(pais.kit, jugador)}</div>
-      <button type="button" class="accion" id="btn-continuar">Continuar</button>
+      <button type="button" class="accion" id="btn-continuar">${medalla ? "Jugar el torneo" : "Continuar"}</button>
     </div>
   `);
   tenir(document.querySelector(".panel-convocatoria"), pais.kit.detalle, pais.kit.base);
@@ -1040,6 +1228,7 @@ function renderFichajes(jugador, ofertas, permiteRetiro, cb) {
 function renderRetiro(jugador, legado, cb) {
   $ficha().classList.add("oculto");
   const e = jugador.estadisticasCarrera;
+  const duelos = jugador.rival ? jugador.rival.v + jugador.rival.d : 0;
 
   const clubes = jugador.historialClubes.map((c) => `
     <li>${escudoClub(c.club, 26)}<span>${c.desdeEdad} <b>${escapar(c.club)}</b></span></li>`).join("");
@@ -1075,7 +1264,7 @@ function renderRetiro(jugador, legado, cb) {
       <div class="retiro-txt">
         <p class="previa">Se retira el ${jugador.dorsal}</p>
         <h2 ${titular(legado.titulo).replace('class="', 'class="legado-titulo ')}>${escapar(legado.titulo)}</h2>
-        <p class="nota">${escapar(legado.descripcion)}</p>
+        <p class="nota">${escapar(legado.descripcion)}${duelos ? `<span class="nota-rival"> Contra ${escapar(jugador.rival.nombre)}, tu rival de siempre: ${jugador.rival.v} ${jugador.rival.v === 1 ? "victoria" : "victorias"} y ${jugador.rival.d} ${jugador.rival.d === 1 ? "derrota" : "derrotas"}.</span>` : ""}</p>
       </div>
       <dl class="cifras">${cifras.map((c) => cifra(...c)).join("")}</dl>
       <div class="retiro-listas">
@@ -1190,6 +1379,6 @@ function mostrarLogroToast(logro) {
 export {
   renderSidebar, actualizarCabeceraTemporada, renderInicio, renderCreacion,
   renderEntrenamiento, renderEvento, renderResultadoEvento, renderResumenTemporada,
-  renderConvocatoria, renderFichajes, renderRetiro,
+  renderConvocatoria, renderFichajes, renderRetiro, renderPartido, renderCelebracion,
   inicializarLogrosUI, mostrarLogroToast, renderTrayectoria,
 };
