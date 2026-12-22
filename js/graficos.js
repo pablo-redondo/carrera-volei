@@ -128,41 +128,6 @@ function escudoClub(nombre, tam = 44) {
   </svg>`;
 }
 
-/* Emblema de competición: hexágono con los colores de la equipación del
-   país y el numeral de la división, para distinguir 1ª de 2ª de un vistazo. */
-function emblemaLiga(paisId, division, tam = 40) {
-  const pais = PAISES[paisId];
-  if (!pais) return "";
-  const kit = pais.kit;
-  const liga = pais.ligas[division];
-  const numeral = division === "primera" ? "I" : "II";
-  const uid = `lig-${contadorId++}`;
-  const silueta = "M50 4 L88 25 V71 L50 92 L12 71 V25Z";
-
-  return `
-  <svg class="emblema-liga" viewBox="0 0 100 96" width="${tam}" height="${Math.round(tam * 0.96)}" role="img" aria-label="${liga.nombre}">
-    <defs>
-      <clipPath id="${uid}-c"><path d="${silueta}"/></clipPath>
-      <linearGradient id="${uid}-g" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="${kit.base}"/>
-        <stop offset="100%" stop-color="${kit.detalle}"/>
-      </linearGradient>
-    </defs>
-    <g clip-path="url(#${uid}-c)">
-      <rect x="0" y="0" width="100" height="96" fill="url(#${uid}-g)"/>
-      <path d="M0 62 L100 30 V96 H0Z" fill="#000000" opacity=".26"/>
-      <g stroke="#ffffff" stroke-width="1.5" opacity=".22">
-        ${[22, 38, 54, 70].map((y) => `<path d="M6 ${y}H94"/>`).join("")}
-        ${[24, 42, 58, 76].map((x) => `<path d="M${x} 6V90"/>`).join("")}
-      </g>
-    </g>
-    <path d="${silueta}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="4"/>
-    <text x="50" y="60" text-anchor="middle" fill="${kit.texto}"
-          font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="38" font-weight="800"
-          letter-spacing="-1">${numeral}</text>
-  </svg>`;
-}
-
 /* Trofeos y medallas para el palmarés. Se dibujan de verdad (copa con asas,
    medalla con cinta) en vez de usar un emoji, que es lo que hacía que la
    vitrina pareciera un listado sin más. */
@@ -268,16 +233,6 @@ function colorClub(nombre) {
   return PALETA_ESCUDOS[hash(nombre || "club") % PALETA_ESCUDOS.length];
 }
 
-/* Escala de color de la valoración, al estilo de las tarjetas de un manager:
-   de naranja (promesa) a oro (estrella mundial). */
-function nivelOverall(v) {
-  if (v >= 85) return "elite";
-  if (v >= 78) return "oro";
-  if (v >= 70) return "alto";
-  if (v >= 60) return "medio";
-  return "bajo";
-}
-
 /* Espalda de la camiseta, en tintas planas: el cuerpo, su sombra y los vivos.
    Los colores llegan por CSS (--kit-base, --kit-detalle). El nombre y el
    dorsal van encima en HTML porque se escriben directamente sobre la tela. */
@@ -296,4 +251,4 @@ function camisetaSvg() {
     </svg>`;
 }
 
-export { escudoClub, emblemaLiga, trofeoSvg, ico, inicialesClub, colorClub, nivelOverall, banderaSvg, camisetaSvg };
+export { escudoClub, trofeoSvg, ico, inicialesClub, colorClub, banderaSvg, camisetaSvg };
