@@ -3250,10 +3250,12 @@ body.marco-fijo .contenido {
 body.marco-fijo .columna-juego { min-height: 0; overflow: hidden; gap: 10px; }
 body.marco-fijo .ficha { flex-shrink: 0; }
 body.marco-fijo .pantalla { flex: 1 1 0; min-height: 0; gap: 0; }
-/* Alto natural del panel, con el hueco libre como tope: en pantallas altas
-   no se estira (tarjetas gigantes y huecos dentro) y en las bajas se ciñe
-   al espacio y encajar() reduce el contenido. */
-body.marco-fijo .pantalla > * { flex: 0 1 auto; min-height: 0; }
+/* El panel llena siempre el alto de la columna, para que la izquierda
+   acabe a la misma altura que la trayectoria. El hueco sobrante no se deja
+   vacío: lo reparten los elementos "elásticos" de cada pantalla (tarjetas,
+   cifras, escudos), que además escalan su tamaño con el alto del panel
+   (unidades cqh). Si falta sitio, encajar() reduce el contenido. */
+body.marco-fijo .pantalla > * { flex: 1 1 0; min-height: 0; }
 .desborda { overflow-y: auto !important; }
 
 /* --- esqueleto común de los paneles de partida --- */
@@ -3262,7 +3264,7 @@ body.marco-fijo .pantalla > * { flex: 0 1 auto; min-height: 0; }
   flex-direction: column;
   gap: 12px;
   padding: 16px 18px;
-  container: panel / inline-size;
+  container: panel / size;
 }
 .panel-juego > * { flex-shrink: 0; }
 .panel-juego .panel-cabecera { margin-bottom: 0; align-items: flex-start; }
@@ -3316,7 +3318,7 @@ body.marco-fijo .tabla-envoltorio-tray { overflow: hidden; }
 .panel-entreno .rejilla-entreno {
   display: grid;
   grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
-  grid-auto-rows: auto;
+  grid-template-rows: minmax(96px, 1fr) minmax(96px, 1fr) minmax(58px, .55fr);
   gap: 10px;
   margin-top: 0;
 }
@@ -3594,3 +3596,138 @@ body.marco-fijo .tabla-envoltorio-tray { overflow: hidden; }
 /* La ficha y la trayectoria ocultas (portada, creación, balance final)
    mandan sobre cualquier regla de la tira móvil o de las capas. */
 #ficha.oculto, #trayectoria.oculto { display: none !important; }
+
+
+/* ============ RELLENO ELÁSTICO DEL PANEL (escala con su alto) ============ */
+.panel-entreno .ficha-entreno { gap: clamp(4px, 1.2cqh, 12px); }
+.panel-entreno .ficha-icono .ico { width: clamp(26px, 5.5cqh, 52px); height: clamp(26px, 5.5cqh, 52px); }
+.panel-entreno .ficha-valor { font-size: clamp(1.4rem, 4.6cqh, 2.6rem); }
+.panel-entreno .ficha-nombre { font-size: clamp(.66rem, 1.6cqh, .9rem); }
+
+/* Evento: la ilustración crece y la silueta escala con ella. */
+.panel-evento .opcion-card { gap: clamp(8px, 1.4cqh, 14px); }
+.panel-evento .oc-arte svg { width: auto; height: 92%; aspect-ratio: 1; right: 0; bottom: -4%; }
+.panel-evento .oc-titulo { font-size: clamp(1.02rem, 2.4cqh, 1.4rem); }
+.panel-evento .oc-des { padding: clamp(6px, 1.1cqh, 11px) 12px; font-size: clamp(.74rem, 1.6cqh, .9rem); }
+.panel-evento .narrativa-evento { font-size: clamp(.95rem, 2.1cqh, 1.12rem); }
+
+/* Desenlace: la caja ocupa el centro del panel y crece con él. */
+.panel-desenlace .panel-cuerpo { justify-content: center; }
+.panel-desenlace .desenlace {
+  flex: 1 0 auto;
+  flex-direction: column; justify-content: center; text-align: center;
+  gap: clamp(12px, 3cqh, 28px);
+  max-height: 520px;
+}
+.panel-desenlace .desenlace-sello { width: clamp(66px, 16cqh, 130px); height: clamp(66px, 16cqh, 130px); font-size: clamp(2rem, 7cqh, 3.8rem); }
+.panel-desenlace .desenlace-titulo { font-size: clamp(1.05rem, 3.4cqh, 1.7rem); }
+.panel-desenlace .desenlace-texto { font-size: clamp(.92rem, 2.2cqh, 1.12rem); max-width: 46ch; margin-inline: auto; }
+.panel-desenlace #desenlace-efectos .chips { justify-content: center; }
+
+/* Resumen: las cifras de la temporada se reparten el alto libre. */
+.panel-resumen .stat-valor { font-size: clamp(1.45rem, 4.6cqh, 2.6rem); }
+.panel-resumen .stat-label { font-size: clamp(.56rem, 1.4cqh, .8rem); }
+.panel-resumen .vitrina-pieza .trofeo { width: clamp(36px, 8cqh, 72px); height: clamp(36px, 8cqh, 72px); }
+
+/* Convocatoria: la medalla y el texto, centrados y a escala. */
+.panel-convocatoria .narrativa { font-size: clamp(.96rem, 2.4cqh, 1.2rem); text-align: center; }
+.panel-convocatoria .vitrina { grid-template-columns: minmax(0, 1fr); }
+.panel-convocatoria .vitrina-pieza { justify-content: center; padding: clamp(11px, 3cqh, 30px) 16px; }
+.panel-convocatoria .vitrina-pieza .trofeo { width: clamp(60px, 16cqh, 130px); height: clamp(60px, 16cqh, 130px); }
+.panel-convocatoria .chips { justify-content: center; }
+
+/* Fichajes: las ofertas se reparten el alto, con un tope para que dos
+   ofertas no se conviertan en bloques gigantes. */
+.panel-fichajes .lista-ofertas { justify-content: center; }
+.panel-fichajes button.opcion.oferta { flex: 1 0 auto; max-height: 128px; }
+.panel-fichajes .oferta .escudo { width: clamp(40px, 7cqh, 64px); height: auto; }
+.panel-fichajes .titulo-opcion { font-size: clamp(.9rem, 2cqh, 1.08rem); }
+.panel-fichajes .oferta-salario b { font-size: clamp(1rem, 2.4cqh, 1.3rem); }
+
+/* Retiro: la rejilla de bloques llena el alto y las cifras escalan. */
+.retiro-rejilla { flex: 1 0 auto; grid-template-rows: auto auto minmax(0, 1fr); }
+.retiro-evolucion { min-height: 0; overflow: hidden; }
+.retiro-palmares { grid-column: 1; grid-row: 2; }
+.retiro-evolucion { grid-column: 1; grid-row: 3; }
+.retiro-clubes { grid-column: 2; grid-row: 2 / 4; align-self: stretch; }
+.retiro-evolucion .evolucion-delta { display: none; }
+.retiro-evolucion .evolucion { min-width: 0; }
+@container panel (max-width: 640px) {
+  /* En estrecho el balance ya va muy justo: el gráfico se queda en el
+     resumen de cada temporada y aquí se omite. */
+  .retiro-rejilla { grid-template-rows: none; }
+  .retiro-palmares, .retiro-clubes { grid-column: auto; grid-row: auto; }
+  .retiro-evolucion { display: none; }
+}
+
+/* --- gráfico de evolución: el bloque elástico que llena el alto libre --- */
+.evolucion {
+  flex: 1 1 0;
+  display: flex; flex-direction: column; gap: 6px;
+  min-height: 0;
+  padding: 10px 12px 8px;
+  border-radius: var(--r-md);
+  background: var(--panel-2);
+  border: 1px solid var(--borde);
+}
+.retiro-evolucion .evolucion { padding: 0; background: none; border: none; }
+.evolucion-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.evolucion-delta { font-size: .74rem; color: var(--texto-tenue); }
+.evolucion-delta .positivo { color: var(--verde); }
+.evolucion-delta .negativo { color: var(--rojo); }
+.evolucion-lienzo {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 6px 6px 0 26px;
+}
+.evolucion-lienzo svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.evolucion-guia {
+  position: absolute; left: 0; right: 0;
+  border-top: 1px dashed rgba(255, 255, 255, .08);
+}
+.evolucion-guia i {
+  position: absolute; left: -26px; top: -.55em;
+  width: 20px; text-align: right;
+  font-style: normal; font-size: .6rem; font-weight: 700;
+  color: var(--texto-tenue);
+  font-variant-numeric: tabular-nums;
+}
+.evolucion-punto {
+  position: absolute;
+  width: 6px; height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #ff8a3d;
+}
+.evolucion-punto.actual {
+  width: 10px; height: 10px; margin: -5px 0 0 -5px;
+  background: var(--ambar);
+  box-shadow: 0 0 0 3px rgba(255, 179, 71, .25), 0 0 12px rgba(255, 179, 71, .8);
+}
+.evolucion-punto em {
+  position: absolute; left: 50%; bottom: 12px;
+  transform: translateX(-50%);
+  font-style: normal; font-family: var(--fuente-display); font-weight: 700; font-size: .85rem;
+  color: var(--ambar);
+}
+.evolucion-eje {
+  display: flex; justify-content: space-between;
+  margin-left: 26px;
+  font-size: .6rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--texto-tenue);
+}
+.retiro-stats .stat-valor { font-size: clamp(1.3rem, 4.2cqh, 2.4rem); }
+/* En paneles bajos (móviles pequeños, portátiles de poca altura) el gráfico
+   sobra: antes que reducir el resto, se oculta. */
+@container panel (max-height: 420px) {
+  .panel-resumen .evolucion, .retiro-evolucion { display: none; }
+}
+
+/* Clubes del balance: las fichas se estiran para llenar su columna y el
+   escudo y el nombre escalan con el alto del panel. */
+.retiro-clubes .clubes-lista { flex: 1 0 auto; grid-auto-rows: minmax(min-content, 1fr); }
+.retiro-clubes .club-etapa { padding-block: clamp(5px, 1.2cqh, 14px); }
+.retiro-clubes .club-etapa .escudo { width: clamp(26px, 5cqh, 44px); height: auto; }
+.retiro-clubes .club-etapa-txt b { font-size: clamp(.78rem, 1.7cqh, .95rem); }
+.retiro-clubes .club-etapa-txt span { font-size: clamp(.66rem, 1.4cqh, .78rem); }
