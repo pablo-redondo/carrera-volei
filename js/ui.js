@@ -4,7 +4,7 @@ import {
   clamp as clampNumero, EDAD_INICIAL, EDAD_RETIRO_OBLIGATORIO, probabilidadesOpcion,
 } from "./engine.js";
 import { LOGROS, cargarDesbloqueados } from "./logros.js";
-import { escudoClub, emblemaLiga, trofeoSvg, ico, colorClub, nivelOverall, banderaSvg } from "./graficos.js";
+import { escudoClub, emblemaLiga, trofeoSvg, ico, colorClub, nivelOverall, banderaSvg, camisetaSvg } from "./graficos.js";
 import { iniciarPortada } from "./portada.js";
 
 const $pantalla = () => document.getElementById("pantalla");
@@ -139,7 +139,7 @@ function cerrarCapasMovil() {
 function pintarPantalla(html) {
   irArriba();
   const el = $pantalla();
-  document.body.classList.remove("en-portada");
+  document.body.classList.remove("en-portada", "en-creacion");
   el.innerHTML = html;
   animarContadores(el);
   cerrarCapasMovil();
@@ -404,703 +404,407 @@ function renderInicio({ partida }, cb) {
 }
 
 /* ================= CREACIÓN DE PERSONAJE =================
-   Dos pasos: primero la identidad (camiseta con dorsal, nacionalidad y
-   posición sobre la cancha) y después el primer equipo y el reparto de
-   atributos. Todo se actualiza en sitio, sin reconstruir la pantalla, para
-   que no reaparezcan las a/* Dónde juega cada posición sobre la media cancha (red arriba).
-   x/y en % dentro de la pista; zona = numeración oficial del voleibol. */
+   No hay formulario: se toca lo que se ve. La camiseta es la pantalla (el
+   nombre y el dorsal se escriben en la tela, la mano se elige en la manga),
+   el puesto se pisa en la pista y los atributos se suben tirando de una
+   columna. El color de fondo cuenta en qué punto estás: país, pista, club. */
+
+/* Qué se le pide a cada puesto; zona = numeración oficial del voleibol. */
 const PUESTOS_CANCHA = {
-  receptor:  { corto: "REC", x: 22, y: 19, zona: 4, icono: "🎯", rol: "Recepción y ataque en banda", clave: "Ataque · Recepción · Saque" },
-  central:   { corto: "CEN", x: 50, y: 13, zona: 3, icono: "🧱", rol: "Bloqueo y ataque rápido", clave: "Bloqueo · Ataque · Físico" },
-  opuesto:   { corto: "OPU", x: 78, y: 19, zona: 2, icono: "🔥", rol: "Remate principal y potencia", clave: "Ataque · Saque · Bloqueo" },
-  libero:    { corto: "LIB", x: 28, y: 74, zona: 5, icono: "🛡️", rol: "Especialista defensivo", clave: "Recepción · Defensa · Colocación" },
-  colocador: { corto: "COL", x: 74, y: 68, zona: 1, icono: "🧠", rol: "Cerebro y colocación", clave: "Colocación · Liderazgo · Defensa" },
+  receptor:  { corto: "REC", zona: 4, clave: "ataque, recepción y saque" },
+  central:   { corto: "CEN", zona: 3, clave: "bloqueo, ataque y físico" },
+  opuesto:   { corto: "OPU", zona: 2, clave: "ataque, saque y bloqueo" },
+  libero:    { corto: "LIB", zona: 5, clave: "recepción, defensa y colocación" },
+  colocador: { corto: "COL", zona: 1, clave: "colocación, saque y defensa" },
 };
 
-/* Camiseta deportiva profesional de voleibol:
-   Corte atlético raglán, cuello en V con ribete de contraste, textura de
-   micro-malla sublimada, paneles laterales y sombras de volumen. */
-const CAMISETA_CONTORNO = [
-  "M100 22",
-  "C88 22 76 18 68 14",
-  "L24 38", "C18 42 16 50 19 57",
-  "L36 94", "C39 100 48 102 54 97", "L60 90",
-  "L56 208", "C56 216 61 222 70 223",
-  "C90 226 110 226 130 223", "C139 222 144 216 144 208",
-  "L140 90", "L146 97", "C152 102 161 100 164 94",
-  "L181 57", "C184 50 182 42 176 38",
-  "L132 14", "C124 18 112 22 100 22", "Z",
-].join(" ");
+const CREMA = "#fbf6ec";
+const NOCHE = "#0c1117";
 
-function camisetaSvg() {
-  return `
-    <svg class="camiseta" viewBox="0 0 200 240" role="img" aria-label="Camiseta oficial del jugador">
-      <defs>
-        <clipPath id="recorte-camiseta"><path d="${CAMISETA_CONTORNO}"/></clipPath>
-        
-        <!-- Textura micro-malla atlética deportiva -->
-        <pattern id="patron-malla" width="5" height="5" patternUnits="userSpaceOnUse">
-          <circle cx="2.5" cy="2.5" r="0.75" fill="#ffffff" opacity="0.08"/>
-        </pattern>
-
-        <!-- Sombreado volumétrico de alta definición -->
-        <linearGradient id="luzCamiseta" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%"   stop-color="#ffffff" stop-opacity=".32"/>
-          <stop offset="35%"  stop-color="#ffffff" stop-opacity=".06"/>
-          <stop offset="65%"  stop-color="#000000" stop-opacity=".04"/>
-          <stop offset="100%" stop-color="#000000" stop-opacity=".38"/>
-        </linearGradient>
-
-        <linearGradient id="volumenLateral" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%"   stop-color="#000000" stop-opacity=".38"/>
-          <stop offset="16%"  stop-color="#000000" stop-opacity=".05"/>
-          <stop offset="50%"  stop-color="#ffffff" stop-opacity=".12"/>
-          <stop offset="84%"  stop-color="#000000" stop-opacity=".05"/>
-          <stop offset="100%" stop-color="#000000" stop-opacity=".38"/>
-        </linearGradient>
-
-        <linearGradient id="gradCuello" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity=".25"/>
-          <stop offset="100%" stop-color="#000000" stop-opacity=".35"/>
-        </linearGradient>
-      </defs>
-
-      <!-- Cuerpo principal de la equipación -->
-      <path class="kit-cuerpo" d="${CAMISETA_CONTORNO}"/>
-
-      <g clip-path="url(#recorte-camiseta)">
-        <!-- Paneles laterales atléticos -->
-        <path class="kit-detalle" d="M24 38 L60 90 L56 220 L40 220 L19 57 Z" opacity=".95"/>
-        <path class="kit-detalle" d="M176 38 L140 90 L144 220 L160 220 L181 57 Z" opacity=".95"/>
-
-        <!-- Puños de mangas y banda inferior -->
-        <path class="kit-detalle" d="M19 57 L36 94 L47 88 L30 51 Z"/>
-        <path class="kit-detalle" d="M181 57 L164 94 L153 88 L170 51 Z"/>
-        <rect class="kit-detalle" x="0" y="212" width="200" height="30"/>
-
-        <!-- Costuras raglán -->
-        <path d="M68 14 C58 40 52 64 60 90" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2.2" stroke-dasharray="3,2"/>
-        <path d="M132 14 C142 40 148 64 140 90" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2.2" stroke-dasharray="3,2"/>
-
-        <!-- Textura micro-malla -->
-        <rect x="0" y="0" width="200" height="240" fill="url(#patron-malla)"/>
-
-        <!-- Sombreado de volumen y drapeado atlético -->
-        <path d="${CAMISETA_CONTORNO}" fill="url(#volumenLateral)"/>
-        <path d="${CAMISETA_CONTORNO}" fill="url(#luzCamiseta)"/>
-
-        <!-- Pliegues realistas -->
-        <g class="kit-pliegues">
-          <path d="M74 96 C69 135 70 174 72 208"/>
-          <path d="M126 96 C131 135 130 174 128 208"/>
-          <path d="M88 155 C86 178 87 194 88 212"/>
-          <path d="M112 155 C114 178 113 194 112 212"/>
-        </g>
-      </g>
-
-      <!-- Cuello en V atlético -->
-      <g clip-path="url(#recorte-camiseta)">
-        <path d="M68 14 L100 48 L132 14 L124 10 L100 38 L76 10 Z" class="kit-detalle"/>
-        <path d="M68 14 L100 48 L132 14 L124 10 L100 38 L76 10 Z" fill="url(#gradCuello)"/>
-      </g>
-      
-      <!-- Contorno general definido -->
-      <path class="kit-contorno" d="${CAMISETA_CONTORNO}"/>
-
-      <!-- Tipografía deportiva para nombre y dorsal -->
-      <text id="camiseta-nombre" class="camiseta-nombre" x="100" y="78" text-anchor="middle">JUGADOR</text>
-      <text id="camiseta-dorsal" class="camiseta-dorsal" x="100" y="162" text-anchor="middle">10</text>
-    </svg>`;
+/* Tinta legible sobre un color: crema o noche, la que más contraste dé. */
+function tintaSobre(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+  });
+  const luz = .2126 * r + .7152 * g + .0722 * b;
+  return .97 / (luz + .05) > (luz + .05) / .055 ? CREMA : NOCHE;
 }
 
-/* Media cancha reglamentaria indoor vista desde arriba:
-   Pista bicolor tipo Taraflex con zona de ataque de 3m, red profesional
-   con varillas rojas/blancas y nodos tácticos interactivos. */
-function canchasSvg(seleccionada) {
-  const marcas = Object.entries(PUESTOS_CANCHA).map(([id, p]) => `
-    <button type="button" class="puesto ${seleccionada === id ? "elegido" : ""}" data-pos="${id}" style="--x:${p.x}%; --y:${p.y}%"
-            aria-label="${POSICIONES[id].nombre}">
-      <span class="puesto-icono">${p.icono}</span>
-      <span class="puesto-corto">${p.corto}</span>
-      <span class="puesto-zona">Z${p.zona}</span>
-    </button>`).join("");
-
-  return `
-    <div class="cancha-marco">
-      <div class="cancha-red" aria-hidden="true">
-        <span class="red-antena antena-izq" title="Antena"></span>
-        <span class="red-malla"></span>
-        <span class="red-antena antena-der" title="Antena"></span>
-      </div>
-      <div class="cancha">
-        <div class="cancha-piso" aria-hidden="true"></div>
-        <div class="cancha-zona-ataque" aria-hidden="true">
-          <span class="cancha-etiqueta-ataque">ZONA DE ATAQUE (3m)</span>
-        </div>
-        <div class="cancha-linea-ataque" aria-hidden="true"></div>
-        <div class="cancha-linea-central" aria-hidden="true"></div>
-        <div class="cancha-zona-zaga" aria-hidden="true">
-          <span class="cancha-etiqueta-zaga">ZONA DEFENSIVA</span>
-        </div>
-        ${marcas}
-      </div>
-    </div>`;
+/* Ancho de un texto en la condensada, en veces el cuerpo de letra. */
+const lienzoMedida = document.createElement("canvas").getContext("2d");
+function anchoTexto(texto) {
+  lienzoMedida.font = '700 100px "Barlow Condensed"';
+  return Math.max(.4, lienzoMedida.measureText(texto.toUpperCase()).width / 100);
 }
+
+const sinMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function renderCreacion(cb) {
-  const estadoLocal = {
-    paso: 1, // 1: Identidad y nacionalidad, 2: Posición, 3: Club y atributos
+  const datos = {
     nombre: "",
     dorsal: String(Math.floor(Math.random() * 99) + 1),
     paisId: "espana",
     posicionId: null,
     manoHabil: "derecha",
     clubNombre: null,
-    reparto: Object.fromEntries(ATRIBUTOS.map((a) => [a.id, 0])),
+    reparto: {},
   };
+  const vaciarReparto = () => { datos.reparto = Object.fromEntries(ATRIBUTOS.map((a) => [a.id, 0])); };
+  vaciarReparto();
 
-  const PASOS_CONFIG = [
-    // Identidad y nacionalidad van juntas: por separado, el paso de identidad
-    // tenía tres campos estirados a toda la pantalla.
-    { num: 1, id: "identidad", titulo: "Identidad", sub: "Nombre, dorsal, mano hábil y selección" },
-    { num: 2, id: "posicion",  titulo: "Posición", sub: "Puesto y rol táctico en pista" },
-    // Club y atributos también van juntos: el paso del club eran solo tres
-    // fichas estiradas a toda la pantalla.
-    { num: 3, id: "club",      titulo: "Club y atributos", sub: "Equipo de debut en 2ª división y reparto de puntos" },
+  let paso = 1;
+  let candidatos = null; // los tres clubes se sortean una vez por país
+
+  pintarPantalla(`<div class="vest"></div>`);
+  document.body.classList.add("en-creacion");
+  const raiz = document.querySelector(".vest");
+  const $ = (s) => raiz.querySelector(s);
+  const $$ = (s) => raiz.querySelectorAll(s);
+
+  const dorsalValido = () => /^\d{1,2}$/.test(datos.dorsal) && Number(datos.dorsal) >= 1;
+  const nombreCamiseta = () => datos.nombre.trim();
+  const puntosLibres = () => PUNTOS_CREACION - Object.values(datos.reparto).reduce((a, b) => a + b, 0);
+
+  /* Cada paso: qué falta para seguir (o null si ya está) y qué dice el botón. */
+  const PASOS = [
+    { nombre: "Camiseta", pintar: pintarCamiseta, listo: "A la pista",
+      falta: () => (!nombreCamiseta() ? "Escribe tu nombre" : !dorsalValido() ? "Pon un dorsal del 1 al 99" : null) },
+    { nombre: "Puesto", pintar: pintarPuesto, listo: "Buscar club",
+      falta: () => (datos.posicionId ? null : "Elige tu sitio") },
+    { nombre: "Club", pintar: pintarClub, listo: "Firmar y empezar",
+      falta: () => (datos.clubNombre ? null : "Elige un banderín") },
   ];
 
-  const puntosUsados = () => Object.values(estadoLocal.reparto).reduce((a, b) => a + b, 0);
-  const dorsalValido = () => {
-    const n = Number(estadoLocal.dorsal);
-    return Number.isInteger(n) && n >= 1 && n <= 99;
-  };
-
-  function pasoValido(paso) {
-    if (paso === 1) return Boolean(estadoLocal.nombre.trim() && dorsalValido() && PAISES[estadoLocal.paisId]);
-    if (paso === 2) return Boolean(estadoLocal.posicionId && POSICIONES[estadoLocal.posicionId]);
-    if (paso === 3) return Boolean(estadoLocal.clubNombre);
-    return false;
+  function colores(fondo, extra = {}) {
+    const f = fondo === "#ffffff" ? CREMA : fondo;
+    const vars = { "--fondo": f, "--tinta": tintaSobre(f), ...extra };
+    for (const [k, v] of Object.entries(vars)) raiz.style.setProperty(k, v);
   }
 
-  function renderWizard() {
-    const pasoActual = estadoLocal.paso;
-    const config = PASOS_CONFIG[pasoActual - 1];
-    const pais = PAISES[estadoLocal.paisId];
-
-    // Stepper HTML
-    const stepperHtml = PASOS_CONFIG.map((p) => {
-      let clase = "step-pill";
-      if (p.num === pasoActual) clase += " activo";
-      else if (p.num < pasoActual) clase += " completado";
-      return `
-        <button type="button" class="${clase}" data-ir-paso="${p.num}" ${p.num > pasoActual && !pasoValido(pasoActual) ? "disabled" : ""}>
-          <span class="step-num">${p.num < pasoActual ? "✔" : p.num}</span>
-          <span class="step-lbl">${p.titulo}</span>
-        </button>`;
-    }).join(`<span class="step-linea"></span>`);
-
-    // Contenido del paso activo
-    let contenidoPasoHtml = "";
-
-    if (pasoActual === 1) {
-      const paisesHtml = Object.entries(PAISES).map(([id, p]) => `
-        <button type="button" class="pais-card-pro ${estadoLocal.paisId === id ? "elegido" : ""}" data-pais="${id}" data-nombre="${escapar(p.nombre.toLowerCase())}">
-          <span class="pais-flag-wrap">${banderaSvg(id, 32)}</span>
-          <span class="pais-name-txt">${escapar(p.nombre)}</span>
-          <span class="pais-kit-dots" aria-hidden="true">
-            <i style="background:${p.kit.base}"></i>
-            <i style="background:${p.kit.detalle}"></i>
-          </span>
-          <span class="pais-check-ico" aria-hidden="true">${ico("check")}</span>
-        </button>`).join("");
-
-      contenidoPasoHtml = `
-        <div class="paso-box paso-perfil">
-          <!-- Fila compacta de identidad: nombre, dorsal y mano hábil. -->
-          <div class="ident-fila">
-            <div class="campo-pro campo-nombre">
-              <label for="input-nombre">Apellido / nombre en camiseta</label>
-              <input type="text" id="input-nombre" maxlength="16" placeholder="EJ. MARTÍNEZ" autocomplete="off" value="${escapar(estadoLocal.nombre)}">
-            </div>
-            <div class="campo-pro campo-dorsal">
-              <label for="input-dorsal">Dorsal</label>
-              <div class="dorsal-stepper-wrap">
-                <button type="button" class="btn-dorsal-step" id="btn-dorsal-menos" aria-label="Restar uno">−</button>
-                <input type="number" id="input-dorsal" min="1" max="99" inputmode="numeric" value="${estadoLocal.dorsal}">
-                <button type="button" class="btn-dorsal-step" id="btn-dorsal-mas" aria-label="Sumar uno">+</button>
-                <button type="button" class="btn-dorsal-random" id="btn-dorsal-random" title="Dorsal aleatorio" aria-label="Dorsal aleatorio">🎲</button>
-              </div>
-            </div>
-            <div class="campo-pro campo-mano">
-              <label>Mano hábil</label>
-              <div class="selector-mano-grid" id="selector-mano">
-                <button type="button" data-mano="derecha" class="btn-mano ${estadoLocal.manoHabil === "derecha" ? "elegida" : ""}">
-                  <span class="mano-ico">🤚</span>
-                  <span class="mano-nom">Diestro/a</span>
-                </button>
-                <button type="button" data-mano="izquierda" class="btn-mano ${estadoLocal.manoHabil === "izquierda" ? "elegida" : ""}">
-                  <span class="mano-ico">🖐️</span>
-                  <span class="mano-nom">Zurdo/a</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Nacionalidad: ocupa todo el espacio restante del paso. -->
-          <div class="nacion-bloque">
-            <div class="nacion-cabecera">
-              <label for="buscar-pais">Nacionalidad</label>
-              <div class="buscador-bar">
-                ${ico("buscar", "search-ico")}
-                <input type="search" id="buscar-pais" class="input-search-pro" placeholder="Buscar país" autocomplete="off">
-              </div>
-            </div>
-            <div class="grid-paises-scroll" id="lista-paises">
-              ${paisesHtml}
-            </div>
-          </div>
-        </div>`;
-    } else if (pasoActual === 2) {
-      const posicionesHtml = Object.entries(PUESTOS_CANCHA).map(([id, p]) => `
-        <button type="button" class="pos-item-pro ${estadoLocal.posicionId === id ? "elegida" : ""}" data-pos="${id}">
-          <span class="pos-ico-bubble">${p.icono}</span>
-          <div class="pos-info-texts">
-            <div class="pos-title-row">
-              <span class="pos-main-name">${escapar(POSICIONES[id].nombre)}</span>
-              <span class="pos-zona-badge">Zona ${p.zona}</span>
-            </div>
-            <span class="pos-sub-role">${escapar(p.rol)}</span>
-            <span class="pos-keys-pill">⚡ ${p.clave}</span>
-          </div>
-          <span class="pos-sel-indicator">${ico("check")}</span>
-        </button>`).join("");
-
-      contenidoPasoHtml = `
-        <div class="paso-box paso-posicion">
-          <div class="posicion-split-layout">
-            <div class="cancha-tactica-col">
-              ${canchasSvg(estadoLocal.posicionId)}
-            </div>
-            <div class="posiciones-lista-col" id="lista-posiciones">
-              ${posicionesHtml}
-            </div>
-          </div>
-        </div>`;
-    } else if (pasoActual === 3) {
-      const candidatos = equiposIniciales(estadoLocal.paisId, 3);
-      const clubesSegunda = candidatos.map((c, i) => `
-        <button type="button" class="club-debut-card ${estadoLocal.clubNombre === c.nombre ? "elegido" : ""}" data-club="${escapar(c.nombre)}" style="--i:${i}">
-          <div class="club-debut-crest">${escudoClub(c.nombre, 62)}</div>
-          <div class="club-debut-details">
-            <span class="club-debut-nombre">${escapar(c.nombre)}</span>
-            <span class="club-debut-liga">${escapar(pais.ligas.segunda.nombre)}</span>
-            <div class="club-debut-prestigio">
-              <span class="stars-gold">${"★".repeat(Math.max(1, Math.round(c.prestigio / 2)))}</span><span class="stars-dim">${"★".repeat(5 - Math.max(1, Math.round(c.prestigio / 2)))}</span>
-              <span class="prest-num">Prestigio ${c.prestigio}/10</span>
-            </div>
-          </div>
-          <span class="club-check-ico">${ico("check")}</span>
-        </button>`).join("");
-
-      const perfil = POSICIONES[estadoLocal.posicionId];
-      const slidersHtml = ATRIBUTOS.filter((a) => perfil.pesos[a.id] > 0).map((a) => `
-        <div class="attr-slider-card" data-fila="${a.id}">
-          <div class="attr-slider-header">
-            <span class="attr-name">${ico(a.id)} ${a.nombre}</span>
-            <span class="attr-val">${perfil.base[a.id]}</span>
-          </div>
-          <div class="attr-track-wrap">
-            <input type="range" class="deslizador-pro" data-attr="${a.id}"
-                   min="0" max="${TOPE_CREACION}" step="1"
-                   value="${perfil.base[a.id]}" aria-label="${a.nombre}">
-          </div>
-        </div>`).join("");
-
-      contenidoPasoHtml = `
-        <div class="paso-box paso-club-atributos">
-          <!-- Franja compacta con los tres clubes candidatos. -->
-          <div class="club-seccion">
-            <div class="seccion-cabecera">
-              <span class="seccion-rotulo">Primer club</span>
-              <span class="seccion-nota">Debut en <b>${escapar(pais.ligas.segunda.nombre)}</b> ${banderaSvg(estadoLocal.paisId, 16)}</span>
-            </div>
-            <div class="grid-clubes-debut">
-              ${clubesSegunda}
-            </div>
-          </div>
-
-          <!-- Atributos: ocupan todo el espacio restante del paso. -->
-          <div class="atributos-seccion">
-            <div class="seccion-cabecera">
-              <span class="seccion-rotulo">Atributos</span>
-              <span class="seccion-nota">Fortalezas como ${escapar(perfil.nombre)}</span>
-              <div class="puntos-counter-badge">
-                <span class="pts-num" id="puntos-libres">${PUNTOS_CREACION - puntosUsados()}</span>
-                <span class="pts-lbl">Puntos libres</span>
-              </div>
-            </div>
-            <div class="grid-atributos-sliders" id="lista-reparto">
-              ${slidersHtml}
-            </div>
-          </div>
-        </div>`;
-    }
-
-    const puedeAvanzar = pasoValido(pasoActual);
-    const esUltimo = pasoActual === PASOS_CONFIG.length;
-
-    pintarPantalla(`
-      <div class="panel-creacion-wizard">
-        <!-- Barra de Progreso Superior (Stepper) -->
-        <header class="wizard-header">
-          <div class="wizard-stepper-bar">
-            ${stepperHtml}
-          </div>
-        </header>
-
-        <!-- Cuerpo del Wizard -->
-        <div class="wizard-body-layout">
-          <!-- Columna Lateral: Player Card en Vivo -->
-          <aside class="wizard-card-col">
-            <div class="player-live-card" id="player-card">
-              <div class="live-card-halo" aria-hidden="true"></div>
-
-              <div class="live-card-top-meta">
-                <div class="live-flag-chip" id="card-nacion">
-                  ${banderaSvg(estadoLocal.paisId, 20)}
-                  <span>${escapar(PAISES[estadoLocal.paisId].nombre)}</span>
-                </div>
-                <div class="live-hand-chip" id="card-mano-chip">
-                  ${estadoLocal.manoHabil === "izquierda" ? "🖐️ Zurdo" : "🤚 Diestro"}
-                </div>
-              </div>
-
-              <div class="live-pos-chip ${estadoLocal.posicionId ? "activo" : "pendiente"}" id="card-pos-chip">
-                ${estadoLocal.posicionId 
-                  ? `${PUESTOS_CANCHA[estadoLocal.posicionId].icono} ${escapar(POSICIONES[estadoLocal.posicionId].nombre)}`
-                  : `⚡ Elige posición`}
-              </div>
-
-              <div class="live-jersey-stage">
-                <div class="jersey-spotlight-halo" aria-hidden="true"></div>
-                ${camisetaSvg()}
-              </div>
-
-              <div class="live-card-bottom">
-                <div class="live-card-player-id">
-                  <span class="live-dorsal-tag" id="card-dorsal-display">#${estadoLocal.dorsal}</span>
-                  <span class="live-player-name" id="card-nombre-display">${escapar(estadoLocal.nombre.trim() || "JUGADOR/A")}</span>
-                </div>
-                <div class="live-card-sub-status">
-                  <span>16 AÑOS · DEBUT</span>
-                  <span class="live-dot-ready"><i></i> LISTO</span>
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          <!-- Columna Principal: Contenido del Paso Activo -->
-          <main class="wizard-content-col">
-            <div class="step-title-block">
-              <span class="step-eyebrow">Paso ${pasoActual} de ${PASOS_CONFIG.length}</span>
-              <h2>${config.titulo}</h2>
-              <p>${config.sub}</p>
-            </div>
-
-            <div class="step-body-container">
-              ${contenidoPasoHtml}
-            </div>
-
-            <!-- Barra de Navegación Inferior -->
-            <footer class="wizard-footer-bar">
-              <button type="button" class="btn-wizard-back ${pasoActual === 1 ? "inactivo" : ""}" id="btn-wizard-prev" ${pasoActual === 1 ? "disabled" : ""}>
-                ← Anterior
-              </button>
-              
-              <div class="wizard-status-txt" id="wizard-status-txt">
-                ${puedeAvanzar ? "✔ Listo para continuar" : "Completa este paso para avanzar"}
-              </div>
-
-              <button type="button" class="principal btn-wizard-next" id="btn-wizard-next" ${puedeAvanzar ? "" : "disabled"}>
-                <span>${esUltimo ? "🚀 ¡Comenzar Carrera!" : "Siguiente →"}</span>
-              </button>
-            </footer>
-          </main>
-        </div>
-      </div>
-    `);
-
-    // Sincronización de componentes del paso activo
-    engancharEventosPaso();
+  function ponerTitular(previa, grande, texto) {
+    $(".vest-previa").textContent = previa;
+    const g = $(".vest-grande");
+    g.textContent = grande;
+    // El titular llena su columna en una línea; los nombres largos de club se
+    // parten y entonces manda su palabra más larga.
+    const largo = grande.length > 13;
+    const trozos = largo ? grande.split(" ") : [grande];
+    g.style.setProperty("--ancho", Math.max(...trozos.map(anchoTexto)).toFixed(3));
+    g.classList.toggle("largo", largo);
+    $(".vest-nota").textContent = texto;
   }
 
-  function engancharEventosPaso() {
-    const $ = (s) => document.querySelector(s);
-    const pasoActual = estadoLocal.paso;
-    const btnNext = $("#btn-wizard-next");
-    const btnPrev = $("#btn-wizard-prev");
-    const camisetaNombre = $("#camiseta-nombre");
-    const camisetaDorsal = $("#camiseta-dorsal");
-    const cardNombreDisplay = $("#card-nombre-display");
-    const cardDorsalDisplay = $("#card-dorsal-display");
-    const cardManoChip = $("#card-mano-chip");
-    const cardPosChip = $("#card-pos-chip");
-    const cardNacion = $("#card-nacion");
-    const wizardStatusTxt = $("#wizard-status-txt");
+  function refrescarAccion() {
+    const falta = PASOS[paso - 1].falta();
+    const boton = $("#btn-crear-seguir");
+    boton.textContent = falta || PASOS[paso - 1].listo;
+    boton.classList.toggle("falta", Boolean(falta));
+    $$("[data-ir-paso]").forEach((b) => {
+      const n = Number(b.dataset.irPaso);
+      b.disabled = n > paso && PASOS.slice(0, n - 1).some((p) => p.falta());
+    });
+  }
 
-    const refrescarBotones = () => {
-      const ok = pasoValido(pasoActual);
-      if (btnNext) btnNext.disabled = !ok;
-      if (wizardStatusTxt) {
-        wizardStatusTxt.textContent = ok ? "✔ Listo para continuar" : "Completa este paso para avanzar";
-        wizardStatusTxt.classList.toggle("ok", ok);
-      }
+  function irA(destino) {
+    const cambio = () => {
+      if (!raiz.isConnected) return;
+      paso = destino;
+      pintar();
+      $(".vest-titulo").focus({ preventScroll: true });
     };
+    // La camiseta viaja del probador a la pista donde el navegador lo permite.
+    if (document.startViewTransition && !sinMovimiento()) document.startViewTransition(cambio);
+    else cambio();
+  }
 
-    function ajustarTextoCamiseta(el, texto, anchoMaximo, tamanoBase, tamanoMinimo) {
-      if (!el) return;
-      el.textContent = texto;
-      el.removeAttribute("textLength");
-      el.removeAttribute("lengthAdjust");
-
-      let tam = tamanoBase;
-      el.style.fontSize = `${tam}px`;
-      while (tam > tamanoMinimo && el.getComputedTextLength() > anchoMaximo) {
-        tam -= 1;
-        el.style.fontSize = `${tam}px`;
-      }
-      if (el.getComputedTextLength() > anchoMaximo) {
-        el.setAttribute("textLength", anchoMaximo);
-        el.setAttribute("lengthAdjust", "spacingAndGlyphs");
-      }
+  function avanzar() {
+    if (PASOS[paso - 1].falta()) {
+      if (paso === 1) $(nombreCamiseta() ? "#input-dorsal" : "#input-nombre").focus();
+      sacudir($(".vest-escena"));
+      return;
     }
+    if (paso === PASOS.length) cb.onCrear({ ...datos, nombre: nombreCamiseta() });
+    else irA(paso + 1);
+  }
 
-    function sincronizarCamiseta() {
-      const displayTxt = (estadoLocal.nombre.trim() || "JUGADOR/A").toUpperCase();
-      const dorsalTxt = dorsalValido() ? String(Number(estadoLocal.dorsal)) : "?";
-      ajustarTextoCamiseta(camisetaNombre, displayTxt, 72, 16, 9);
-      ajustarTextoCamiseta(camisetaDorsal, dorsalTxt, 70, 68, 38);
-      if (cardNombreDisplay) cardNombreDisplay.textContent = displayTxt;
-      if (cardDorsalDisplay) cardDorsalDisplay.textContent = `#${dorsalTxt}`;
+  function sacudir(el) {
+    if (sinMovimiento()) return;
+    el.animate({ transform: ["none", "translateX(-9px)", "translateX(8px)", "translateX(-5px)", "none"] }, { duration: 320 });
+  }
 
-      const svg = document.querySelector(".camiseta");
-      const kit = estadoLocal.paisId ? PAISES[estadoLocal.paisId]?.kit : null;
-      if (svg && kit) {
-        svg.style.setProperty("--kit-base", kit.base);
-        svg.style.setProperty("--kit-detalle", kit.detalle);
-        svg.style.setProperty("--kit-texto", kit.texto);
-      }
-      const card = document.getElementById("player-card");
-      if (card && kit) {
-        card.style.setProperty("--pais-color-base", kit.base);
-        card.style.setProperty("--pais-color-acento", kit.detalle);
-      }
-    }
+  function pintar() {
+    raiz.dataset.paso = paso;
+    raiz.innerHTML = `
+      <nav class="vest-nav" aria-label="Pasos">
+        <button type="button" class="vest-volver" id="btn-crear-volver" aria-label="Volver">←</button>
+        ${PASOS.map((p, i) => `
+          <button type="button" data-ir-paso="${i + 1}" ${i + 1 === paso ? 'aria-current="step"' : ""}>${p.nombre}</button>`).join("")}
+      </nav>
+      <div class="vest-texto">
+        <h2 class="vest-titulo" tabindex="-1"><span class="vest-previa"></span> <span class="vest-grande"></span></h2>
+        <p class="vest-nota"></p>
+      </div>
+      <div class="vest-escena"></div>
+      <div class="vest-tira"></div>
+      <div class="vest-accion"><button type="button" id="btn-crear-seguir"></button></div>`;
+    $("#btn-crear-volver").onclick = () => (paso === 1 ? cb.onVolver() : irA(paso - 1));
+    $("#btn-crear-seguir").onclick = avanzar;
+    $$("[data-ir-paso]").forEach((b) => {
+      b.onclick = () => { if (Number(b.dataset.irPaso) !== paso) irA(Number(b.dataset.irPaso)); };
+    });
+    PASOS[paso - 1].pintar();
+    refrescarAccion();
+  }
 
-    sincronizarCamiseta();
+  function vestir() {
+    const { kit } = PAISES[datos.paisId];
+    const camisa = $(".camisa");
+    camisa.style.setProperty("--kit-base", kit.base);
+    camisa.style.setProperty("--kit-detalle", kit.detalle);
+    camisa.style.setProperty("--kit-texto", kit.texto);
+    // Nombre y dorsal se ajustan al ancho de la espalda (en % de la camiseta).
+    camisa.style.setProperty("--cuerpo-nombre", Math.min(10.5, 45 / anchoTexto(nombreCamiseta() || "Tu nombre")).toFixed(2));
+    camisa.style.setProperty("--cuerpo-dorsal", Math.min(47, 40 / anchoTexto(datos.dorsal || "0")).toFixed(2));
+  }
 
-    // Navegación Stepper
-    document.querySelectorAll("[data-ir-paso]").forEach((btn) => {
-      btn.onclick = () => {
-        const destino = Number(btn.dataset.irPaso);
-        if (destino < pasoActual || pasoValido(pasoActual)) {
-          estadoLocal.paso = destino;
-          renderWizard();
+  /* ---------- 1 · La camiseta ---------- */
+  function pintarCamiseta() {
+    $(".vest-escena").innerHTML = `
+      <div class="camisa camisa-grande">
+        ${camisetaSvg()}
+        <input type="text" id="input-nombre" class="camisa-nombre" maxlength="16" placeholder="Tu nombre"
+               aria-label="Nombre en la camiseta" autocomplete="off" spellcheck="false" enterkeyhint="done">
+        <input type="text" id="input-dorsal" class="camisa-dorsal" maxlength="2" inputmode="numeric"
+               aria-label="Dorsal, del 1 al 99" autocomplete="off">
+        <div class="camisa-mandos">
+          <button type="button" id="btn-dorsal-menos" aria-label="Dorsal anterior">−</button>
+          <button type="button" id="btn-dorsal-random">Al azar</button>
+          <button type="button" id="btn-dorsal-mas" aria-label="Dorsal siguiente">+</button>
+        </div>
+        <button type="button" class="manga manga-izq" data-mano="izquierda">Zurdo/a</button>
+        <button type="button" class="manga manga-der" data-mano="derecha">Diestro/a</button>
+        <div class="camisa-balon" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#ico-balon"/></svg></div>
+      </div>`;
+    $(".vest-tira").innerHTML = `
+      <div class="banderas" role="group" aria-label="País">
+        ${Object.entries(PAISES).map(([id, p]) => `
+          <button type="button" class="pais" data-pais="${id}">
+            ${banderaSvg(id, 90, true)}<span>${escapar(p.nombre)}</span>
+          </button>`).join("")}
+      </div>`;
+
+    const nombre = $("#input-nombre");
+    const dorsal = $("#input-dorsal");
+    nombre.value = datos.nombre;
+    dorsal.value = datos.dorsal;
+
+    const refrescar = () => { vestir(); refrescarAccion(); };
+    nombre.oninput = () => { datos.nombre = nombre.value; refrescar(); };
+    nombre.onkeydown = (e) => { if (e.key === "Enter") nombre.blur(); };
+
+    const ponerDorsal = (n) => { datos.dorsal = String(n); dorsal.value = datos.dorsal; refrescar(); };
+    dorsal.onfocus = () => dorsal.select();
+    dorsal.oninput = () => {
+      datos.dorsal = dorsal.value.replace(/\D/g, "");
+      dorsal.value = datos.dorsal;
+      refrescar();
+    };
+    dorsal.onblur = () => ponerDorsal(clampNumero(Number(datos.dorsal) || 1, 1, 99));
+    dorsal.onkeydown = (e) => {
+      const d = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+      if (d) { e.preventDefault(); girar(d); }
+    };
+    const girar = (d) => ponerDorsal(((Number(datos.dorsal) || 1) - 1 + d + 99) % 99 + 1);
+    $("#btn-dorsal-menos").onclick = () => girar(-1);
+    $("#btn-dorsal-mas").onclick = () => girar(1);
+    $("#btn-dorsal-random").onclick = () => ponerDorsal(Math.floor(Math.random() * 99) + 1);
+
+    const marcarMano = () => {
+      $(".camisa").dataset.mano = datos.manoHabil;
+      $$(".manga").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mano === datos.manoHabil));
+    };
+    $$(".manga").forEach((b) => {
+      b.onclick = () => {
+        if (datos.manoHabil === b.dataset.mano) return;
+        datos.manoHabil = b.dataset.mano;
+        marcarMano();
+        // El balón pasa de una mano a otra por encima de los hombros.
+        if (!sinMovimiento()) {
+          $(".camisa-balon svg").animate(
+            { transform: ["none", "translateY(-420%) rotate(200deg)", "none"], easing: ["cubic-bezier(.2,.7,.4,1)", "cubic-bezier(.6,0,.8,.3)"] },
+            { duration: 620 });
         }
       };
     });
 
-    if (btnPrev && pasoActual > 1) {
-      btnPrev.onclick = () => {
-        estadoLocal.paso = Math.max(1, pasoActual - 1);
-        renderWizard();
+    const marcarPais = () => {
+      const pais = PAISES[datos.paisId];
+      colores(pais.kit.detalle);
+      ponerTitular("La camiseta de", pais.nombre, "Escribe tu nombre en la espalda y toca la manga de la mano con la que rematas.");
+      $$(".pais").forEach((b) => b.setAttribute("aria-pressed", b.dataset.pais === datos.paisId));
+      vestir();
+    };
+    $$(".pais").forEach((b) => {
+      b.onclick = () => {
+        if (datos.paisId === b.dataset.pais) return;
+        datos.paisId = b.dataset.pais;
+        datos.clubNombre = null;
+        candidatos = null;
+        marcarPais();
+        refrescarAccion();
       };
-    }
-
-    if (btnNext) {
-      btnNext.onclick = () => {
-        if (!pasoValido(pasoActual)) return;
-        if (pasoActual === PASOS_CONFIG.length) {
-          cb.onCrear({ ...estadoLocal });
-        } else {
-          estadoLocal.paso = Math.min(PASOS_CONFIG.length, pasoActual + 1);
-          renderWizard();
-        }
-      };
-    }
-
-    // Eventos específicos según paso
-    if (pasoActual === 1) {
-      const inputNombre = $("#input-nombre");
-      const inputDorsal = $("#input-dorsal");
-
-      if (inputNombre) {
-        inputNombre.oninput = (e) => {
-          estadoLocal.nombre = e.target.value;
-          sincronizarCamiseta();
-          refrescarBotones();
-        };
-      }
-
-      if (inputDorsal) {
-        inputDorsal.oninput = (e) => {
-          estadoLocal.dorsal = e.target.value;
-          sincronizarCamiseta();
-          inputDorsal.classList.toggle("invalido", e.target.value !== "" && !dorsalValido());
-          refrescarBotones();
-        };
-        inputDorsal.onblur = () => {
-          if (!dorsalValido()) {
-            estadoLocal.dorsal = String(clampNumero(Number(estadoLocal.dorsal) || 1, 1, 99));
-            inputDorsal.value = estadoLocal.dorsal;
-            inputDorsal.classList.remove("invalido");
-            sincronizarCamiseta();
-            refrescarBotones();
-          }
-        };
-      }
-
-      const btnMenos = $("#btn-dorsal-menos");
-      const btnMas = $("#btn-dorsal-mas");
-      const btnRandom = $("#btn-dorsal-random");
-
-      if (btnMenos) {
-        btnMenos.onclick = () => {
-          const cur = Number(estadoLocal.dorsal) || 10;
-          estadoLocal.dorsal = String(clampNumero(cur - 1, 1, 99));
-          if (inputDorsal) inputDorsal.value = estadoLocal.dorsal;
-          sincronizarCamiseta();
-          refrescarBotones();
-        };
-      }
-      if (btnMas) {
-        btnMas.onclick = () => {
-          const cur = Number(estadoLocal.dorsal) || 10;
-          estadoLocal.dorsal = String(clampNumero(cur + 1, 1, 99));
-          if (inputDorsal) inputDorsal.value = estadoLocal.dorsal;
-          sincronizarCamiseta();
-          refrescarBotones();
-        };
-      }
-      if (btnRandom) {
-        btnRandom.onclick = () => {
-          estadoLocal.dorsal = String(Math.floor(Math.random() * 99) + 1);
-          if (inputDorsal) inputDorsal.value = estadoLocal.dorsal;
-          sincronizarCamiseta();
-          refrescarBotones();
-        };
-      }
-
-      document.querySelectorAll("#selector-mano .btn-mano").forEach((btn) => {
-        btn.onclick = () => {
-          estadoLocal.manoHabil = btn.dataset.mano;
-          document.querySelectorAll("#selector-mano .btn-mano").forEach((o) => o.classList.toggle("elegida", o === btn));
-          if (cardManoChip) {
-            cardManoChip.textContent = estadoLocal.manoHabil === "izquierda" ? "🖐️ Zurdo" : "🤚 Diestro";
-          }
-        };
-      });
-    }
-    // La nacionalidad comparte paso con la identidad.
-    if (pasoActual === 1) {
-      const search = $("#buscar-pais");
-      if (search) {
-        search.oninput = (e) => {
-          const q = e.target.value.trim().toLowerCase();
-          document.querySelectorAll(".pais-card-pro").forEach((el) => {
-            el.hidden = q !== "" && !el.dataset.nombre.includes(q);
-          });
-        };
-      }
-
-      document.querySelectorAll(".pais-card-pro").forEach((el) => {
-        el.onclick = () => {
-          estadoLocal.paisId = el.dataset.pais;
-          estadoLocal.clubNombre = null; // Reinicia club si cambia país
-          document.querySelectorAll(".pais-card-pro").forEach((o) => o.classList.toggle("elegido", o === el));
-          sincronizarCamiseta();
-          if (cardNacion) {
-            cardNacion.innerHTML = `${banderaSvg(estadoLocal.paisId, 20)} <span>${escapar(PAISES[estadoLocal.paisId].nombre)}</span>`;
-          }
-          refrescarBotones();
-        };
-      });
-    } else if (pasoActual === 2) {
-      function seleccionarPosicion(id) {
-        if (!POSICIONES[id]) return;
-        estadoLocal.posicionId = id;
-        document.querySelectorAll(".puesto").forEach((o) => o.classList.toggle("elegido", o.dataset.pos === id));
-        document.querySelectorAll(".pos-item-pro").forEach((o) => o.classList.toggle("elegida", o.dataset.pos === id));
-        
-        const p = PUESTOS_CANCHA[id];
-        if (cardPosChip) {
-          cardPosChip.className = "live-pos-chip activo";
-          cardPosChip.innerHTML = `${p.icono} ${escapar(POSICIONES[id].nombre)}`;
-        }
-        refrescarBotones();
-      }
-
-      document.querySelectorAll(".puesto").forEach((el) => {
-        el.onclick = () => seleccionarPosicion(el.dataset.pos);
-      });
-      document.querySelectorAll(".pos-item-pro").forEach((el) => {
-        el.onclick = () => seleccionarPosicion(el.dataset.pos);
-      });
-    } else if (pasoActual === 3) {
-      document.querySelectorAll(".club-debut-card").forEach((el) => {
-        el.onclick = () => {
-          estadoLocal.clubNombre = el.dataset.club;
-          document.querySelectorAll(".club-debut-card").forEach((o) => o.classList.toggle("elegido", o === el));
-          refrescarBotones();
-        };
-      });
-    }
-    // Los atributos comparten paso con el club.
-    if (pasoActual === 3) {
-      const perfil = POSICIONES[estadoLocal.posicionId];
-      const listaReparto = $("#lista-reparto");
-      const puntosLibres = $("#puntos-libres");
-
-      function actualizarSliders() {
-        const restantes = PUNTOS_CREACION - puntosUsados();
-        if (puntosLibres) puntosLibres.textContent = restantes;
-        if (listaReparto) {
-          listaReparto.querySelectorAll("[data-fila]").forEach((fila) => {
-            const id = fila.dataset.fila;
-            const base = perfil.base[id];
-            const valor = base + estadoLocal.reparto[id];
-            const deslizador = fila.querySelector(".deslizador-pro");
-
-            fila.querySelector(".attr-val").textContent = valor;
-            if (deslizador) {
-              deslizador.value = valor;
-              deslizador.style.setProperty("--base", `${(base / TOPE_CREACION) * 100}%`);
-              deslizador.style.setProperty("--relleno", `${(valor / TOPE_CREACION) * 100}%`);
-            }
-            fila.classList.toggle("al-maximo", valor >= TOPE_CREACION);
-          });
-        }
-        refrescarBotones();
-      }
-
-      if (listaReparto) {
-        listaReparto.oninput = (e) => {
-          const deslizador = e.target.closest(".deslizador-pro");
-          if (!deslizador) return;
-          const attr = deslizador.dataset.attr;
-          const base = perfil.base[attr];
-          const usadosEnOtros = puntosUsados() - estadoLocal.reparto[attr];
-          const extraMaximo = Math.min(TOPE_CREACION - base, PUNTOS_CREACION - usadosEnOtros);
-          estadoLocal.reparto[attr] = clampNumero(Number(deslizador.value) - base, 0, extraMaximo);
-          actualizarSliders();
-        };
-      }
-
-      actualizarSliders();
-    }
+    });
+    marcarMano();
+    marcarPais();
+    // La primera vez la fuente puede no haber llegado y las medidas bailan.
+    document.fonts?.load('700 20px "Barlow Condensed"').then(() => { if (paso === 1 && raiz.isConnected) marcarPais(); });
   }
 
-  renderWizard();
+  /* ---------- 2 · El puesto ---------- */
+  function pintarPuesto() {
+    colores("#0e4a55");
+    $(".vest-escena").innerHTML = `
+      <div class="red-alta" aria-hidden="true"></div>
+      <div class="suelo" role="group" aria-label="Puesto en la pista">
+        ${Object.keys(PUESTOS_CANCHA).map((id) => `
+          <button type="button" class="sitio sitio-${id}" data-pos="${id}">
+            <span>${escapar(nombrePuesto(id))}</span>
+          </button>`).join("")}
+      </div>
+      <div class="camisa camisa-pie" aria-hidden="true">
+        ${camisetaSvg()}
+        <span class="camisa-nombre">${escapar(nombreCamiseta())}</span>
+        <span class="camisa-dorsal">${escapar(datos.dorsal)}</span>
+      </div>`;
+    vestir();
+
+    const escena = $(".vest-escena");
+    const camisa = $(".camisa-pie");
+    let sitio = null;
+    // El suelo está inclinado con CSS: se pregunta al navegador dónde ha
+    // quedado cada zona y la camiseta se planta encima, sin deformarse.
+    const colocar = (saltando) => {
+      const e = escena.getBoundingClientRect();
+      const suelo = $(".suelo").getBoundingClientRect();
+      escena.style.setProperty("--fondo-pista", `${suelo.top - e.top}px`);
+      const s = sitio?.getBoundingClientRect();
+      const x = s ? s.left + s.width / 2 - e.left : e.width / 2;
+      const y = s ? s.top + s.height * .56 - e.top : e.height * .97;
+      const antes = [camisa.style.left, camisa.style.top];
+      camisa.style.left = `${x}px`;
+      camisa.style.top = `${y}px`;
+      camisa.style.setProperty("--lejania", clampNumero(.62 + .38 * (y / e.height), .6, 1).toFixed(3));
+      if (!saltando || sinMovimiento()) return;
+      const dx = parseFloat(antes[0]) - x;
+      const dy = parseFloat(antes[1]) - y;
+      camisa.animate([
+        { translate: `${dx}px ${dy}px`, easing: "cubic-bezier(.2,.7,.5,1)" },
+        { translate: `${dx / 2}px ${Math.min(dy, 0) - e.height * .16}px`, easing: "cubic-bezier(.5,0,.8,.4)" },
+        { translate: "0 0" },
+      ], { duration: 460 });
+    };
+    const marcar = (saltando) => {
+      const id = datos.posicionId;
+      sitio = id ? $(`.sitio-${id}`) : null;
+      $$(".sitio").forEach((b) => b.setAttribute("aria-pressed", b === sitio));
+      if (id) ponerTitular("Juegas de", nombrePuesto(id), `${POSICIONES[id].descripcion} Lo tuyo: ${PUESTOS_CANCHA[id].clave}.`);
+      else ponerTitular("¿Dónde vas a", "jugar?", "Toca tu sitio en la pista. Cada puesto pide unas cualidades distintas.");
+      colocar(saltando);
+    };
+    $$(".sitio").forEach((b) => {
+      b.onclick = () => {
+        if (datos.posicionId === b.dataset.pos) return;
+        datos.posicionId = b.dataset.pos;
+        vaciarReparto(); // el reparto depende de los valores base del puesto
+        marcar(true);
+        refrescarAccion();
+      };
+    });
+    marcar(false);
+    new ResizeObserver((_, obs) => (escena.isConnected ? colocar(false) : obs.disconnect())).observe(escena);
+  }
+
+  /* ---------- 3 · El club y los atributos ---------- */
+  function pintarClub() {
+    const pais = PAISES[datos.paisId];
+    const perfil = POSICIONES[datos.posicionId];
+    candidatos ||= equiposIniciales(datos.paisId, 3);
+
+    $(".vest-escena").innerHTML = `
+      <div class="banderines" role="group" aria-label="Primer club">
+        ${candidatos.map((c) => {
+          const { base, acento } = colorClub(c.nombre);
+          return `
+          <button type="button" class="banderin" data-club="${escapar(c.nombre)}" style="--club:${base};--club-acento:${acento};--club-tinta:${tintaSobre(base)}">
+            <span class="banderin-tela">${escudoClub(c.nombre, 90)}<b>${escapar(c.nombre)}</b><small>Prestigio ${c.prestigio}/10</small></span>
+          </button>`;
+        }).join("")}
+      </div>`;
+    $(".vest-tira").innerHTML = `
+      <p class="puntos"><b id="puntos-libres"></b> <span></span></p>
+      <div class="columnas" id="lista-reparto">
+        ${ATRIBUTOS.filter((a) => perfil.pesos[a.id] > 0).map((a) => `
+          <label class="columna-attr" data-fila="${a.id}">
+            <input type="range" class="deslizador-pro" data-attr="${a.id}" min="0" max="${TOPE_CREACION}" step="1" aria-label="${a.nombre}">
+            <span class="columna-pista"><span class="columna-nombre">${a.nombre}</span><output></output></span>
+          </label>`).join("")}
+      </div>`;
+
+    const marcarClub = () => {
+      const club = candidatos.find((c) => c.nombre === datos.clubNombre);
+      const { base, acento } = club ? colorClub(club.nombre) : { base: NOCHE, acento: "#f47a2a" };
+      colores(base, { "--acento": acento });
+      ponerTitular("Tu primer club", club ? club.nombre : "Tres ofertas",
+        `${club ? "Compites" : "Compiten"} en ${pais.ligas.segunda.nombre}, la segunda división de ${pais.nombre}.`);
+      $$(".banderin").forEach((b) => b.setAttribute("aria-pressed", b.dataset.club === datos.clubNombre));
+    };
+    $$(".banderin").forEach((b) => {
+      b.onclick = () => { datos.clubNombre = b.dataset.club; marcarClub(); refrescarAccion(); };
+    });
+
+    const refrescarColumnas = () => {
+      const libres = puntosLibres();
+      $("#puntos-libres").textContent = libres;
+      $(".puntos span").textContent = libres === 0 ? "Todo repartido. Baja una para mover puntos."
+        : `${libres === 1 ? "punto" : "puntos"} por repartir. Tira hacia arriba.`;
+      $$("[data-fila]").forEach((col) => {
+        const base = perfil.base[col.dataset.fila];
+        const valor = base + datos.reparto[col.dataset.fila];
+        col.querySelector("input").value = valor;
+        col.querySelector("output").textContent = valor;
+        col.style.setProperty("--base", `${(base / TOPE_CREACION) * 100}%`);
+        col.style.setProperty("--valor", `${(valor / TOPE_CREACION) * 100}%`);
+      });
+    };
+    const poner = (attr, valor) => {
+      const base = perfil.base[attr];
+      const maximo = Math.min(TOPE_CREACION - base, puntosLibres() + datos.reparto[attr]);
+      datos.reparto[attr] = clampNumero(Math.round(valor) - base, 0, maximo);
+      refrescarColumnas();
+    };
+    $$("[data-fila]").forEach((col) => {
+      const attr = col.dataset.fila;
+      const entrada = col.querySelector("input");
+      entrada.oninput = () => poner(attr, Number(entrada.value)); // teclado y lectores
+      const pista = col.querySelector(".columna-pista");
+      const tirar = (e) => {
+        const r = pista.getBoundingClientRect();
+        poner(attr, ((r.bottom - e.clientY) / r.height) * TOPE_CREACION);
+      };
+      col.onpointerdown = (e) => { col.setPointerCapture(e.pointerId); tirar(e); };
+      col.onpointermove = (e) => { if (col.hasPointerCapture(e.pointerId)) tirar(e); };
+    });
+    marcarClub();
+    refrescarColumnas();
+  }
+
+  pintar();
+}
+
+/* «Receptor/a-Atacante» no cabe pintado en el suelo: basta la primera parte. */
+function nombrePuesto(id) {
+  return POSICIONES[id].nombre.split("-")[0];
 }
 
 /* ================= PRETEMPORADA: ENTRENAMIENTO ================= */

@@ -253,12 +253,13 @@ const BANDERAS = {
   eslovenia: `<rect width="30" height="20" fill="#fff"/><rect y="6.7" width="30" height="6.6" fill="#0039a6"/><rect y="13.3" width="30" height="6.7" fill="#d52b1e"/><path d="M5 3.4h5.4v4.2c0 2-1.1 3.2-2.7 3.8-1.6-.6-2.7-1.8-2.7-3.8z" fill="#0039a6" stroke="#fff" stroke-width=".6"/><path d="m7.7 5.2 1.5 2.6H6.2z" fill="#fff"/>`,
 };
 
-function banderaSvg(paisId, ancho = 22) {
+/* Con `aSangre` la bandera se recorta para llenar su hueco. */
+function banderaSvg(paisId, ancho = 22, aSangre = false) {
   const piezas = BANDERAS[paisId];
   const nombre = PAISES[paisId]?.nombre || "";
   if (!piezas) return "";
   return `<svg class="bandera" viewBox="0 0 30 20" width="${ancho}" height="${Math.round(ancho / 1.5)}"
-       role="img" aria-label="${nombre}"><g>${piezas}</g><rect width="30" height="20" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/></svg>`;
+       role="img" aria-label="${nombre}"${aSangre ? ' preserveAspectRatio="xMidYMid slice"' : ""}><g>${piezas}</g><rect width="30" height="20" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/></svg>`;
 }
 
 /* Colores del club, para teñir filas y tarjetas con su identidad (el mismo
@@ -277,4 +278,22 @@ function nivelOverall(v) {
   return "bajo";
 }
 
-export { escudoClub, emblemaLiga, trofeoSvg, ico, inicialesClub, colorClub, nivelOverall, banderaSvg };
+/* Espalda de la camiseta, en tintas planas: el cuerpo, su sombra y los vivos.
+   Los colores llegan por CSS (--kit-base, --kit-detalle). El nombre y el
+   dorsal van encima en HTML porque se escriben directamente sobre la tela. */
+function camisetaSvg() {
+  const contorno = "M392 34C430 66 570 66 608 34L712 72C772 94 806 122 832 172L984 432 826 524 750 420C746 600 752 800 762 1000L238 1000C248 800 254 600 250 420L174 524 16 432 168 172C194 122 228 94 288 72Z";
+  return `
+    <svg class="camisa-svg" viewBox="0 0 1000 1000" aria-hidden="true">
+      <path class="tela" d="${contorno}"/>
+      <path class="sombra" d="M250 420C254 600 248 800 238 1000L330 1000C300 820 306 640 268 330L262 250Z"/>
+      <path class="sombra" d="M750 420C746 600 752 800 762 1000L640 1000C704 830 690 620 732 330L738 250Z"/>
+      <path class="sombra" d="M426 1000C440 930 436 880 408 830C470 880 476 940 470 1000Z"/>
+      <path class="vivo" d="M16 432 174 524 190 502 31 407Z"/>
+      <path class="vivo" d="M984 432 826 524 810 502 969 407Z"/>
+      <path class="vivo" d="M392 34C430 66 570 66 608 34L640 46C590 100 410 100 360 46Z"/>
+      <path class="costura" d="M288 72C262 150 246 270 250 420M712 72C738 150 754 270 750 420"/>
+    </svg>`;
+}
+
+export { escudoClub, emblemaLiga, trofeoSvg, ico, inicialesClub, colorClub, nivelOverall, banderaSvg, camisetaSvg };

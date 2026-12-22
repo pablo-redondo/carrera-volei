@@ -61,9 +61,7 @@
 .panel h2,
 .modal-logros-cabecera h2,
 .legado-titulo,
-.overall-ring .num,
 .stat-valor,
-.camiseta-dorsal,
 .oferta-salario b,
 .equipo-nombre,
 .vitrina-txt b,
@@ -288,26 +286,6 @@ body:not(:has(#ficha:not(.oculto))) .progreso-carrera { display: none; }
   padding: 14px 16px 18px;
   align-items: stretch;
   min-height: 0;
-}
-/* Cuando el wizard de creación está en pantalla, se adapta al 100% del alto disponible sin scroll */
-.contenido:has(.panel-creacion-wizard) {
-  display: flex;
-  flex-direction: column;
-  padding: 8px 14px;
-  height: calc(100dvh - 60px);
-  max-height: calc(100dvh - 60px);
-  overflow: hidden;
-}
-.contenido:has(.panel-creacion-wizard) .columna-juego,
-.contenido:has(.panel-creacion-wizard) .pantalla {
-  flex: 1;
-  height: 100%;
-  min-height: 0;
-  gap: 0;
-}
-.contenido:has(.panel-creacion-wizard) ~ .pie,
-body:has(.panel-creacion-wizard) .pie {
-  display: none;
 }
 .columna-juego {
   display: flex;
@@ -635,7 +613,6 @@ th.col-num { text-align: right; }
   font-size: .58rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
   color: var(--texto-tenue); font-style: normal; margin-right: 4px;
 }
-
 
 /* ============================ PANELES ============================ */
 .panel {
@@ -1027,1021 +1004,6 @@ button.secundario:hover { border-color: var(--ambar); background: rgba(255, 107,
 }
 .ficha-texto { display: flex; flex-direction: column; gap: 3px; }
 .ficha-detalle { font-size: .75rem; line-height: 1.45; color: var(--texto-tenue); }
-
-/* ============================================================
-   CREACIÓN WIZARD PRO (5 PASOS · CERO SCROLL · FULLSCREEN FIT)
-   ============================================================ */
-/* Alto ajustado al contenido (con tope de seguridad): en escritorio, donde
-   sobra alto de sobra, forzar 100dvh dejaba huecos enormes encima y debajo
-   del contenido real. El modo "pantalla completa sin scroll" solo hace
-   falta en móvil, y se restablece en su media query. */
-.panel-creacion-wizard {
-  max-height: calc(100dvh - 72px);
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--r-xl);
-  overflow: hidden;
-  background: var(--panel);
-  border: 1px solid var(--borde);
-  box-shadow: var(--sombra-alta);
-}
-/* El asistente ya no se estira a todo el alto: lo centramos como una
-   tarjeta compacta en vez de anclarlo arriba con un vacío debajo. */
-.contenido:has(.panel-creacion-wizard) .pantalla {
-  justify-content: center;
-}
-
-/* --- Barra Superior de Stepper --- */
-.wizard-header {
-  flex: 0 0 auto;
-  padding: 12px 20px 10px;
-  border-bottom: 1px solid var(--borde);
-  background: linear-gradient(180deg, rgba(255,255,255,.03), transparent);
-}
-.wizard-stepper-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.step-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  padding: 4px 10px 4px 6px;
-  color: var(--texto-tenue);
-  cursor: pointer;
-  transition: all .2s;
-}
-.step-pill:disabled {
-  cursor: default;
-  opacity: .45;
-}
-.step-pill .step-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  font-family: var(--fuente-display);
-  font-weight: 800;
-  font-size: .75rem;
-  background: var(--panel-3);
-  border: 1px solid var(--borde);
-  color: var(--texto-tenue);
-  transition: all .2s;
-}
-.step-pill .step-lbl {
-  font-family: var(--fuente-display);
-  font-size: .8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-}
-.step-pill.activo {
-  background: rgba(255, 107, 26, .1);
-  border-color: rgba(255, 107, 26, .35);
-  color: var(--naranja);
-}
-.step-pill.activo .step-num {
-  background: var(--grad-acento);
-  border-color: transparent;
-  color: #1a0a00;
-  box-shadow: 0 0 12px rgba(255, 107, 26, .6);
-}
-.step-pill.completado {
-  color: var(--verde);
-}
-.step-pill.completado .step-num {
-  background: rgba(46, 224, 138, .15);
-  border-color: var(--verde);
-  color: var(--verde);
-}
-.step-linea {
-  flex: 0 0 24px;
-  height: 2px;
-  background: var(--panel-3);
-  border-radius: 99px;
-}
-
-/* --- Layout del Cuerpo --- */
-.wizard-body-layout {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 280px 1fr;
-  /* align-content:start evita que las dos filas/columnas se repartan el alto
-     sobrante cuando el panel es más alto que su contenido (sobre todo en
-     escritorio): sin esto, la tarjeta del jugador y el paso activo se
-     separaban con un hueco enorme en vez de quedar juntos arriba. */
-  align-content: start;
-  gap: 20px;
-  padding: 16px 22px;
-  overflow: hidden;
-}
-
-/* --- Tarjeta Lateral / Player Card --- */
-.wizard-card-col {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  min-height: 0;
-}
-.player-live-card {
-  --pais-color-base: #ff6b1a;
-  --pais-color-acento: #ffb347;
-  position: relative;
-  border-radius: var(--r-lg);
-  background: linear-gradient(165deg, rgba(26, 32, 44, .95), rgba(12, 16, 23, .98));
-  border: 1px solid rgba(255, 255, 255, .12);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, .85);
-  overflow: hidden;
-  max-height: 100%;
-}
-.live-card-halo {
-  position: absolute;
-  top: -50px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 200px;
-  height: 160px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--pais-color-base) 0%, transparent 70%);
-  opacity: .28;
-  pointer-events: none;
-  filter: blur(24px);
-  transition: background .4s;
-}
-
-.live-card-top-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  z-index: 1;
-}
-.live-flag-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: .8rem;
-  font-weight: 700;
-  color: var(--texto);
-  background: rgba(255, 255, 255, .06);
-  padding: 3px 8px 3px 5px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .1);
-}
-.live-hand-chip {
-  font-size: .72rem;
-  font-weight: 700;
-  color: var(--texto-medio);
-  background: rgba(255, 255, 255, .04);
-  padding: 3px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .08);
-}
-.live-pos-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: var(--r-sm);
-  font-family: var(--fuente-display);
-  font-size: .84rem;
-  font-weight: 800;
-  letter-spacing: .03em;
-  text-transform: uppercase;
-  z-index: 1;
-  transition: all .25s;
-}
-.live-pos-chip.pendiente {
-  background: rgba(255, 255, 255, .05);
-  color: var(--texto-tenue);
-  border: 1px dashed rgba(255, 255, 255, .18);
-}
-.live-pos-chip.activo {
-  background: linear-gradient(135deg, rgba(255, 107, 26, .22), rgba(255, 179, 71, .1));
-  color: var(--ambar);
-  border: 1px solid rgba(255, 107, 26, .45);
-}
-
-.live-jersey-stage {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 180px;
-  padding: 6px 0;
-  z-index: 1;
-}
-.jersey-spotlight-halo {
-  position: absolute;
-  inset: 12% 16%;
-  background: radial-gradient(circle, rgba(255, 255, 255, .12), transparent 70%);
-  border-radius: 50%;
-  pointer-events: none;
-}
-.live-jersey-stage .camiseta {
-  display: block;
-  width: 100%;
-  max-width: 175px;
-  height: auto;
-  max-height: 190px;
-  filter: drop-shadow(0 14px 20px rgba(0, 0, 0, .65));
-}
-
-.live-card-bottom {
-  border-top: 1px solid rgba(255, 255, 255, .1);
-  padding-top: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  z-index: 1;
-}
-.live-card-player-id {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.live-dorsal-tag {
-  font-family: var(--fuente-display);
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: var(--naranja);
-}
-.live-player-name {
-  font-family: var(--fuente-display);
-  font-size: 1.3rem;
-  font-weight: 800;
-  letter-spacing: .02em;
-  text-transform: uppercase;
-  color: var(--texto);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.live-card-sub-status {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--fuente-display);
-  font-size: .68rem;
-  font-weight: 700;
-  letter-spacing: .08em;
-  color: var(--texto-tenue);
-}
-.live-dot-ready {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--verde);
-}
-.live-dot-ready i {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--verde);
-  box-shadow: 0 0 6px var(--verde);
-}
-
-/* --- Columna de Contenido Principal --- */
-.wizard-content-col {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--panel-2);
-  border: 1px solid var(--borde);
-  border-radius: var(--r-lg);
-  padding: 16px 20px 14px;
-}
-
-.step-title-block {
-  flex: 0 0 auto;
-  margin-bottom: 12px;
-}
-.step-eyebrow {
-  display: block;
-  font-family: var(--fuente-display);
-  font-size: .68rem;
-  font-weight: 800;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--naranja);
-  margin-bottom: 2px;
-}
-.step-title-block h2 {
-  font-size: 1.5rem;
-  line-height: 1.15;
-  margin: 0 0 2px;
-}
-.step-title-block p {
-  font-size: .84rem;
-  color: var(--texto-tenue);
-  margin: 0;
-}
-
-.step-body-container {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  overflow: hidden;
-}
-
-/* ================== PASO 1: IDENTIDAD ================== */
-.campo-pro {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.campo-pro label {
-  font-size: .68rem;
-  font-weight: 800;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--texto-tenue);
-}
-.campo-pro input[type="text"] {
-  font-family: inherit;
-  font-size: 1.25rem;
-  font-weight: 800;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--texto);
-  background: var(--panel-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--r-md);
-  padding: 12px 16px;
-  transition: all .2s;
-}
-.campo-pro input[type="text"]:focus {
-  outline: none;
-  border-color: var(--naranja);
-  box-shadow: 0 0 0 3px rgba(255, 107, 26, .18);
-  background: #1d2432;
-}
-.dorsal-stepper-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.dorsal-stepper-wrap input {
-  flex: 1;
-  font-family: var(--fuente-display);
-  font-size: 1.4rem;
-  font-weight: 800;
-  text-align: center;
-  color: var(--naranja);
-  background: var(--panel-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--r-sm);
-  padding: 9px;
-  min-width: 0;
-}
-.btn-dorsal-step, .btn-dorsal-random {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 44px;
-  font-family: inherit;
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: var(--texto);
-  background: var(--panel-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--r-sm);
-  cursor: pointer;
-  transition: all .18s;
-  flex-shrink: 0;
-}
-.btn-dorsal-step:hover, .btn-dorsal-random:hover {
-  border-color: var(--naranja);
-  color: var(--naranja);
-  background: rgba(255, 107, 26, .1);
-}
-
-.selector-mano-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  min-width: 0;
-}
-.btn-mano {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 4px;
-  min-width: 0;
-  background: var(--panel-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--r-sm);
-  color: var(--texto-medio);
-  cursor: pointer;
-  transition: all .2s;
-}
-.btn-mano .mano-ico { font-size: 1.2rem; flex-shrink: 0; }
-.btn-mano .mano-nom {
-  font-size: .88rem; font-weight: 700; color: var(--texto);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.btn-mano:hover {
-  border-color: rgba(255, 255, 255, .3);
-  background: rgba(255, 255, 255, .05);
-}
-.btn-mano.elegida {
-  border-color: var(--naranja);
-  background: linear-gradient(135deg, rgba(255, 107, 26, .2), rgba(255, 107, 26, .05));
-  box-shadow: 0 0 0 1px rgba(255, 107, 26, .4);
-}
-.btn-mano.elegida .mano-nom { color: var(--ambar); }
-
-/* ================== PASO 1: NACIONALIDAD (buscador y fichas) ================== */
-.buscador-bar {
-  position: relative;
-  flex: 0 0 auto;
-}
-.buscador-bar .search-ico {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 16px;
-  height: 16px;
-  color: var(--texto-tenue);
-  pointer-events: none;
-}
-.input-search-pro {
-  width: 100%;
-  font-family: inherit;
-  font-size: .9rem;
-  color: var(--texto);
-  background: var(--panel-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--r-sm);
-  padding: 10px 12px 10px 36px;
-  transition: all .2s;
-}
-.input-search-pro:focus {
-  outline: none;
-  border-color: var(--naranja);
-  box-shadow: 0 0 0 3px rgba(255, 107, 26, .18);
-}
-.grid-paises-scroll {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 6px;
-  overflow-y: auto;
-  padding-right: 4px;
-  scrollbar-width: thin;
-}
-.grid-paises-scroll::-webkit-scrollbar { width: 5px; }
-.grid-paises-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, .2);
-  border-radius: 99px;
-}
-.pais-card-pro {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  background: var(--panel-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--r-sm);
-  color: var(--texto);
-  cursor: pointer;
-  text-align: left;
-  transition: all .15s;
-}
-.pais-card-pro:hover {
-  border-color: rgba(255, 255, 255, .3);
-  background: #1f2735;
-  transform: translateY(-1px);
-}
-.pais-card-pro.elegido {
-  border-color: var(--naranja);
-  background: linear-gradient(135deg, rgba(255, 107, 26, .2), rgba(255, 107, 26, .05));
-  box-shadow: 0 0 0 1px rgba(255, 107, 26, .4);
-}
-.pais-name-txt {
-  flex: 1;
-  font-size: .84rem;
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pais-kit-dots {
-  display: inline-flex;
-  gap: 2px;
-}
-.pais-kit-dots i {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, .25);
-}
-.pais-check-ico {
-  color: var(--naranja);
-  opacity: 0;
-  transform: scale(.6);
-  transition: all .15s;
-}
-.pais-card-pro.elegido .pais-check-ico {
-  opacity: 1;
-  transform: none;
-}
-
-/* ================== PASO 3: POSICIÓN ================== */
-.paso-posicion {
-  height: 100%;
-  min-height: 0;
-}
-.posicion-split-layout {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 16px;
-  height: 100%;
-  align-items: center;
-}
-.cancha-tactica-col {
-  display: flex;
-  justify-content: center;
-}
-.cancha-tactica-col .cancha-marco {
-  max-width: 190px;
-  margin: 0;
-}
-.posiciones-lista-col {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  overflow-y: auto;
-  max-height: 100%;
-  padding-right: 4px;
-}
-.pos-item-pro {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  background: var(--panel-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--r-sm);
-  color: var(--texto);
-  cursor: pointer;
-  text-align: left;
-  transition: all .18s;
-}
-.pos-item-pro:hover {
-  border-color: rgba(255, 255, 255, .35);
-  background: #1f2735;
-  transform: translateX(2px);
-}
-.pos-item-pro.elegida {
-  border-color: var(--naranja);
-  background: linear-gradient(135deg, rgba(255, 107, 26, .2), rgba(255, 107, 26, .05));
-  box-shadow: 0 0 0 1px rgba(255, 107, 26, .4);
-}
-.pos-ico-bubble {
-  font-size: 1.3rem;
-  flex-shrink: 0;
-}
-.pos-info-texts {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-.pos-title-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.pos-main-name {
-  font-family: var(--fuente-display);
-  font-size: .94rem;
-  font-weight: 700;
-  color: var(--texto);
-}
-.pos-item-pro.elegida .pos-main-name {
-  color: var(--ambar);
-}
-.pos-zona-badge {
-  font-size: .66rem;
-  font-weight: 800;
-  letter-spacing: .06em;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .08);
-  color: var(--texto-medio);
-}
-.pos-item-pro.elegida .pos-zona-badge {
-  background: var(--naranja);
-  color: #1a0a00;
-}
-.pos-sub-role {
-  font-size: .72rem;
-  color: var(--texto-tenue);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pos-keys-pill {
-  font-size: .68rem;
-  color: var(--texto-medio);
-}
-.pos-sel-indicator {
-  color: var(--naranja);
-  opacity: 0;
-  transform: scale(.6);
-  transition: all .15s;
-}
-.pos-item-pro.elegida .pos-sel-indicator {
-  opacity: 1;
-  transform: none;
-}
-
-/* ================== PASO 3: CLUB (fichas) ================== */
-.grid-clubes-debut {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.club-debut-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  background: var(--panel-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--r-md);
-  color: var(--texto);
-  cursor: pointer;
-  text-align: left;
-  transition: all .2s;
-}
-.club-debut-card:hover {
-  border-color: rgba(255, 107, 26, .45);
-  background: #1f2735;
-  transform: translateY(-2px);
-}
-.club-debut-card.elegido {
-  border-color: var(--naranja);
-  background: linear-gradient(135deg, rgba(255, 107, 26, .2), rgba(255, 107, 26, .05));
-  box-shadow: 0 0 0 1px rgba(255, 107, 26, .4);
-}
-.club-debut-details {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.club-debut-nombre {
-  font-family: var(--fuente-display);
-  font-size: 1.05rem;
-  font-weight: 800;
-  line-height: 1.2;
-}
-.club-debut-liga {
-  font-size: .74rem;
-  color: var(--texto-tenue);
-}
-.club-debut-prestigio {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: .78rem;
-}
-.stars-gold { color: var(--oro); }
-.stars-dim { color: rgba(255,255,255,.15); }
-.prest-num { font-size: .7rem; color: var(--texto-tenue); font-weight: 700; }
-.club-check-ico {
-  color: var(--naranja);
-  opacity: 0;
-  transform: scale(.6);
-  transition: all .2s;
-}
-.club-debut-card.elegido .club-check-ico {
-  opacity: 1;
-  transform: none;
-}
-
-/* ================== PASO 3: ATRIBUTOS (contador y deslizadores) ================== */
-.puntos-counter-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: linear-gradient(135deg, rgba(255, 107, 26, .2), rgba(255, 107, 26, .08));
-  border: 1px solid rgba(255, 107, 26, .4);
-  padding: 4px 10px;
-  border-radius: 999px;
-  flex-shrink: 0;
-}
-.pts-num {
-  font-family: var(--fuente-display);
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: var(--naranja);
-}
-.pts-lbl {
-  font-size: .68rem;
-  color: var(--texto-medio);
-  text-transform: uppercase;
-  letter-spacing: .05em;
-}
-/* A dos columnas en pantallas anchas: align-content:start evita que las
-   filas del grid se repartan el alto sobrante (eso dejaba una tarjeta por
-   atributo con medio deslizador y un vacío enorme debajo). */
-.grid-atributos-sliders {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  align-content: start;
-  gap: 10px;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-.attr-slider-card {
-  background: var(--panel-3);
-  border: 1px solid var(--borde);
-  border-radius: var(--r-sm);
-  padding: 8px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.attr-slider-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.attr-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: .84rem;
-  font-weight: 700;
-}
-.attr-val {
-  font-family: var(--fuente-display);
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: var(--texto);
-}
-.attr-slider-card.al-maximo .attr-val {
-  color: var(--naranja);
-}
-.attr-track-wrap {
-  position: relative;
-}
-
-/* --- Barra Inferior de Navegación --- */
-.wizard-footer-bar {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--borde);
-}
-.btn-wizard-back {
-  padding: 10px 18px;
-  font-family: inherit;
-  font-size: .9rem;
-  font-weight: 700;
-  color: var(--texto-tenue);
-  background: transparent;
-  border: 1px solid var(--borde);
-  border-radius: var(--r-sm);
-  cursor: pointer;
-  transition: all .18s;
-}
-.btn-wizard-back:hover:not(:disabled) {
-  color: var(--texto);
-  border-color: rgba(255, 255, 255, .3);
-  background: rgba(255, 255, 255, .05);
-}
-.btn-wizard-back.inactivo {
-  visibility: hidden;
-}
-.wizard-status-txt {
-  font-size: .78rem;
-  color: var(--texto-tenue);
-  font-weight: 600;
-}
-.wizard-status-txt.ok {
-  color: var(--verde);
-}
-.btn-wizard-next {
-  min-width: 140px;
-  padding: 11px 22px;
-  font-size: .95rem;
-}
-
-/* Colores dinámicos de la camiseta */
-.camiseta {
-  --kit-base: #eef2f7;
-  --kit-detalle: #c3cedd;
-  --kit-texto: #14202e;
-}
-.kit-cuerpo   { fill: var(--kit-base); }
-.kit-detalle  { fill: var(--kit-detalle); }
-.kit-contorno { fill: none; stroke: #0a0e14; stroke-width: 3.5; stroke-linejoin: round; }
-.kit-cuello   { fill: var(--kit-detalle); }
-.kit-pliegues { fill: none; stroke: #000; stroke-opacity: .14; stroke-width: 2.2; stroke-linecap: round; }
-
-.camiseta-nombre {
-  font-family: var(--fuente-display);
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  fill: var(--kit-texto);
-  filter: drop-shadow(0 1px 2px rgba(0,0,0,.45));
-}
-.camiseta-dorsal {
-  font-family: var(--fuente-display);
-  font-size: 68px;
-  font-weight: 800;
-  letter-spacing: -2px;
-  fill: var(--kit-texto);
-  filter: drop-shadow(0 3px 5px rgba(0,0,0,.5));
-}
-
-/* Pista de voleibol Taraflex */
-.cancha-marco {
-  width: 100%;
-  max-width: 200px;
-}
-.cancha-red {
-  position: relative;
-  height: 18px;
-  margin: 0 5px;
-  border-top: 3px solid #ffffff;
-  background: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 1px, transparent 1px 8px);
-}
-.red-antena {
-  position: absolute;
-  top: -5px;
-  width: 3px;
-  height: 24px;
-  border-radius: 2px;
-  background: repeating-linear-gradient(180deg, #e6223a 0 4px, #ffffff 4px 8px);
-}
-.antena-izq { left: -5px; }
-.antena-der { right: -5px; }
-
-.cancha {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border: 2px solid rgba(255, 255, 255, .85);
-  border-top: none;
-  border-radius: 0 0 var(--r-sm) var(--r-sm);
-  background: #0f3764;
-  overflow: hidden;
-  box-shadow: 0 12px 28px -14px rgba(0, 0, 0, .8);
-}
-.cancha-zona-ataque {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 33.3%;
-  background: #174c88;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.cancha-etiqueta-ataque, .cancha-etiqueta-zaga {
-  font-family: var(--fuente-display);
-  font-size: .44rem;
-  font-weight: 800;
-  letter-spacing: .12em;
-  color: rgba(255, 255, 255, .22);
-  pointer-events: none;
-  user-select: none;
-}
-.cancha-linea-ataque {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 33.3%;
-  height: 2px;
-  background: #ffffff;
-}
-.cancha-linea-central {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-  background: rgba(255, 255, 255, .15);
-  pointer-events: none;
-}
-.cancha-zona-zaga {
-  position: absolute;
-  inset: 33.3% 0 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.puesto {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  min-width: 38px;
-  padding: 3px 5px;
-  background: rgba(8, 14, 24, .92);
-  border: 1px solid rgba(255, 255, 255, .3);
-  border-radius: var(--r-sm);
-  color: var(--texto);
-  cursor: pointer;
-  box-shadow: 0 4px 10px rgba(0,0,0,.6);
-  transition: all .18s var(--ease);
-  z-index: 2;
-}
-.puesto-icono {
-  font-size: .75rem;
-  line-height: 1;
-}
-.puesto-corto {
-  font-family: var(--fuente-display);
-  font-size: .76rem;
-  font-weight: 800;
-  line-height: 1;
-}
-.puesto-zona {
-  font-size: .46rem;
-  font-weight: 800;
-  opacity: .7;
-}
-.puesto:hover {
-  transform: translate(-50%, -50%) scale(1.1);
-  border-color: #ffffff;
-  background: #172438;
-}
-.puesto.elegido {
-  background: var(--grad-acento);
-  border-color: #ffe0b2;
-  color: #1a0a00;
-  box-shadow: 0 0 0 2px rgba(255, 107, 26, .35), 0 6px 14px rgba(255, 107, 26, .8);
-  transform: translate(-50%, -50%) scale(1.1);
-}
-
-.deslizador-pro {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 6px;
-  border-radius: 99px;
-  background: linear-gradient(90deg, 
-    rgba(255, 255, 255, .25) 0% var(--base, 30%), 
-    var(--naranja) var(--base, 30%) var(--relleno, 50%), 
-    rgba(255, 255, 255, .08) var(--relleno, 50%) 100%);
-  outline: none;
-}
-.deslizador-pro::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--texto);
-  border: 2px solid var(--panel);
-  box-shadow: 0 2px 6px rgba(0,0,0,.6);
-  cursor: pointer;
-  transition: transform .15s;
-}
-.deslizador-pro::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
-  background: var(--ambar);
-}
 
 /* ============================ ESTADÍSTICAS ============================ */
 .stats-grid {
@@ -2478,7 +1440,6 @@ body.modal-abierto { overflow: hidden; }
   .rejilla-entreno { grid-template-columns: repeat(4, 1fr); }
 }
 
-
 @media (max-width: 359px) {
   .atributos { grid-template-columns: 1fr; }
   .rejilla-entreno { grid-template-columns: 1fr 1fr; }
@@ -2606,525 +1567,6 @@ body.modal-abierto { overflow: hidden; }
   .ovr-caja { width: 100%; flex-direction: row; gap: 10px; padding: 8px; }
   .ovr-num { font-size: 2.1rem; }
 }
-
-/* ============================ RESPONSIVE: CREACIÓN WIZARD SIN SCROLL ============================ */
-#input-dorsal::-webkit-outer-spin-button,
-#input-dorsal::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-#input-dorsal { -moz-appearance: textfield; appearance: textfield; }
-
-@media (max-width: 900px) {
-  .panel-creacion-wizard {
-    height: calc(100dvh - 54px);
-    max-height: calc(100dvh - 54px);
-  }
-  .wizard-header {
-    padding: 8px 12px 6px;
-  }
-  .wizard-stepper-bar {
-    gap: 4px;
-  }
-  .step-linea {
-    flex: 0 0 12px;
-  }
-  .step-pill {
-    padding: 3px 6px;
-    gap: 4px;
-  }
-  .step-pill .step-lbl {
-    display: none; /* En móvil solo mostramos los números de los 5 pasos para no desbordar */
-  }
-  .step-pill.activo .step-lbl {
-    display: inline; /* Mostramos solo el título del paso activo */
-    font-size: .75rem;
-  }
-
-  .wizard-body-layout {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 8px 10px;
-  }
-
-  /* Tarjeta mini en móvil/tablet: tira horizontal superior ultra compacta */
-  .player-live-card {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 12px;
-    gap: 10px;
-    max-height: 72px;
-  }
-  .live-card-top-meta {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-  }
-  .live-card-top-meta .live-flag-chip {
-    font-size: .72rem;
-    padding: 2px 6px;
-  }
-  .live-card-top-meta .live-hand-chip {
-    display: none;
-  }
-  .live-pos-chip {
-    font-size: .72rem;
-    padding: 3px 8px;
-  }
-  .live-jersey-stage {
-    min-height: 0;
-    padding: 0;
-  }
-  .live-jersey-stage .camiseta {
-    max-height: 56px;
-    max-width: 56px;
-  }
-  .live-card-bottom {
-    border-top: none;
-    padding-top: 0;
-    align-items: flex-end;
-  }
-  .live-card-player-id {
-    flex-direction: row;
-    align-items: center;
-    gap: 4px;
-  }
-  .live-dorsal-tag {
-    font-size: 1rem;
-  }
-  .live-player-name {
-    font-size: .95rem;
-    max-width: 110px;
-  }
-  .live-card-sub-status {
-    display: none;
-  }
-
-  .wizard-content-col {
-    padding: 10px 12px 8px;
-  }
-  .step-title-block {
-    margin-bottom: 6px;
-  }
-  .step-title-block h2 {
-    font-size: 1.2rem;
-  }
-  .step-title-block p {
-    font-size: .75rem;
-  }
-
-  /* Paso 1 en móvil */
-  .campo-pro input[type="text"] {
-    font-size: 1.05rem;
-    padding: 9px 12px;
-  }
-  .btn-dorsal-step, .btn-dorsal-random {
-    width: 34px;
-    height: 38px;
-  }
-
-  /* Paso 2 en móvil */
-  .grid-paises-scroll {
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 4px;
-  }
-  .pais-card-pro {
-    padding: 6px 8px;
-    font-size: .8rem;
-  }
-
-  /* Paso 3 en móvil */
-  .posicion-split-layout {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-  .cancha-tactica-col {
-    display: none; /* En móvil dejamos todo el espacio vertical para las 5 tarjetas de puesto */
-  }
-  .pos-item-pro {
-    padding: 6px 10px;
-  }
-  .pos-ico-bubble {
-    font-size: 1.1rem;
-  }
-  .pos-main-name {
-    font-size: .86rem;
-  }
-  .pos-sub-role {
-    font-size: .68rem;
-  }
-
-  /* Paso 4 en móvil */
-  .grid-clubes-debut {
-    gap: 6px;
-  }
-  .club-debut-card {
-    padding: 8px 10px;
-    gap: 10px;
-  }
-  .club-debut-nombre {
-    font-size: .95rem;
-  }
-
-  /* Atributos en móvil */
-  .grid-atributos-sliders {
-    gap: 6px;
-  }
-  .attr-slider-card {
-    padding: 6px 10px;
-  }
-
-  /* Footer en móvil */
-  .wizard-footer-bar {
-    padding: 8px 12px;
-    margin-top: 6px;
-    padding-top: 6px;
-  }
-  .wizard-status-txt {
-    display: none;
-  }
-  .btn-wizard-next {
-    min-width: 120px;
-    padding: 9px 16px;
-    font-size: .88rem;
-  }
-}
-
-/* =====================================================================
-   CREACIÓN · MODO ADAPTATIVO
-   El asistente ocupa siempre el alto útil de la pantalla y cada paso
-   reparte ese espacio entre sus opciones. Antes se dimensionaba a su
-   contenido: en escritorio quedaba una tarjeta de ~450 px centrada con
-   ~190 px vacíos arriba y abajo (y su alto cambiaba en cada paso); en
-   móvil sobraba hueco bajo el formulario y, donde faltaba sitio, se
-   recortaba contenido.
-
-   La disposición interna se decide con consultas de contenedor sobre el
-   cuerpo del paso (`paso`), no con el ancho de la ventana: así cada paso
-   se organiza según el espacio que de verdad tiene. Las rejillas de
-   elección usan filas `minmax(mínimo, 1fr)`: crecen para llenar el hueco
-   y, si no caben, hacen scroll por dentro en vez de recortarse.
-   ===================================================================== */
-
-/* --- 1. Marco: alto completo y constante entre pasos --- */
-.contenido:has(.panel-creacion-wizard) .pantalla { justify-content: flex-start; }
-.panel-creacion-wizard {
-  flex: 1 1 auto;
-  height: auto;
-  min-height: 0;
-  /* Tope solo para monitores muy altos, donde a pantalla completa las
-     opciones quedarían desproporcionadas; si se alcanza, se centra. */
-  max-height: 1000px;
-  margin-block: auto;
-}
-.wizard-card-col { min-height: 0; }
-
-/* --- 2. Tarjeta del jugador ---
-   Con columna lateral (más de 900 px) la tarjeta llena su columna y la
-   camiseta crece con ella. Por debajo es una tira horizontal de 72 px y
-   el cuerpo del paso se queda con todo el alto restante. Ambas reglas van
-   acotadas: sin acotar, las de escritorio pisaban la tira de móvil. */
-@media (min-width: 901px) {
-  .wizard-body-layout {
-    grid-template-columns: clamp(250px, 24vw, 340px) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    align-content: stretch;
-  }
-  .player-live-card { height: 100%; max-height: none; }
-  .live-jersey-stage { flex: 1 1 auto; min-height: 0; }
-  .live-jersey-stage .camiseta {
-    width: auto;
-    height: min(100%, 420px);
-    max-width: 100%;
-    max-height: none;
-  }
-}
-@media (max-width: 900px) {
-  .wizard-body-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    align-content: stretch;
-  }
-}
-
-/* --- 3. Cuerpo del paso: contenedor de referencia --- */
-.step-body-container {
-  container: paso / inline-size;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-.step-body-container > .paso-box { flex: 1 1 auto; }
-
-/* --- Paso 1 · Identidad y nacionalidad ---
-   Arriba, una fila compacta de alto fijo con nombre, dorsal y mano hábil;
-   debajo, la rejilla de países, que se queda con todo el alto restante.
-   Por separado, el paso de identidad estiraba tres campos a toda la
-   pantalla y quedaba desproporcionado. */
-/* min-height: 0 para que el paso se ajuste a su caja y sea la rejilla de
-   países la que haga scroll; sin él, el alto mínimo de las doce fichas
-   empujaba el paso entero y la fila de identidad se salía de la vista. */
-.paso-perfil { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
-.ident-fila {
-  flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 12px;
-  align-items: end;
-}
-.ident-fila .campo-nombre { grid-column: 1 / -1; }
-@container paso (min-width: 760px) {
-  .ident-fila { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); }
-  .ident-fila .campo-nombre { grid-column: auto; }
-}
-/* Las tres piezas a la misma altura para que la fila quede alineada. */
-.ident-fila input[type="text"],
-.ident-fila .dorsal-stepper-wrap,
-.ident-fila .selector-mano-grid { height: 48px; }
-.ident-fila input[type="text"] { padding: 0 14px; font-size: 1.1rem; }
-.ident-fila .dorsal-stepper-wrap { align-items: stretch; }
-.ident-fila .dorsal-stepper-wrap input { height: auto; padding: 0 4px; font-size: 1.4rem; }
-.ident-fila .btn-dorsal-step,
-.ident-fila .btn-dorsal-random { width: 38px; height: auto; }
-.ident-fila .selector-mano-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
-.ident-fila .btn-mano { height: 100%; flex-direction: row; gap: 6px; padding: 0 6px; }
-/* Muy estrecho: sin dado y con la mano en icono sobre texto, para que el
-   dorsal no se aplaste ni se corte el nombre de la mano. */
-@container paso (max-width: 419px) {
-  .ident-fila .btn-dorsal-random { display: none; }
-  .ident-fila .btn-dorsal-step { width: 32px; }
-  .ident-fila .btn-mano { flex-direction: column; gap: 1px; padding: 0 4px; }
-  .ident-fila .btn-mano .mano-ico { font-size: .95rem; }
-  .ident-fila .btn-mano .mano-nom { font-size: .72rem; }
-}
-
-.nacion-bloque {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.nacion-cabecera { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
-.nacion-cabecera label {
-  font-size: .68rem;
-  font-weight: 800;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--texto-tenue);
-}
-.nacion-cabecera .buscador-bar { flex: 1 1 160px; }
-/* En pantallas bajas el subtítulo del paso repite lo que ya dicen los
-   rótulos: fuera, para dejar más filas de países a la vista. */
-@media (max-height: 740px) {
-  .step-title-block p { display: none; }
-}
-.nacion-bloque .grid-paises-scroll { flex: 1 1 auto; min-height: 0; }
-
-/* Rejilla de países (paso 1) */
-.grid-paises-scroll {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(46px, 1fr);
-  align-content: stretch;
-}
-@container paso (min-width: 560px) {
-  .grid-paises-scroll {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-auto-rows: minmax(76px, 1fr);
-    gap: 8px;
-  }
-  /* Ficha vertical: bandera grande arriba y nombre debajo. */
-  .pais-card-pro {
-    position: relative;
-    flex-direction: column;
-    justify-content: center;
-    gap: 8px;
-    text-align: center;
-  }
-  .pais-card-pro .pais-name-txt { flex: 0 0 auto; max-width: 100%; }
-  .pais-card-pro .pais-flag-wrap .bandera { width: clamp(36px, 6.5vh, 68px); height: auto; }
-  .pais-card-pro .pais-check-ico { position: absolute; top: 8px; right: 8px; }
-}
-
-/* --- Paso 3 · Posición --- */
-.paso-posicion { height: auto; min-height: 0; display: flex; }
-/* La cancha se estira al mismo alto que la lista de posiciones: cuadrada,
-   su alto dependía del ancho de su columna (~350 px) y quedaba centrada
-   con huecos encima y debajo frente a una lista de ~575 px. Su columna
-   gana algo de ancho para que, al estirarse, no quede demasiado alargada. */
-.posicion-split-layout {
-  flex: 1 1 auto;
-  height: auto;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  align-items: stretch;
-}
-.cancha-tactica-col { display: flex; align-items: stretch; min-height: 0; }
-.cancha-tactica-col .cancha-marco {
-  width: 100%;
-  max-width: none;
-  display: flex;
-  flex-direction: column;
-}
-.cancha-tactica-col .cancha { flex: 1 1 auto; aspect-ratio: auto; min-height: 0; }
-/* En pantallas altas la lista mide ~720 px y, con el reparto normal, la
-   cancha quedaba estrecha y alargada (proporción ~0,57): allí la cancha se
-   queda dos tercios del ancho. */
-@media (min-height: 950px) {
-  .posicion-split-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-}
-/* Fichas de puesto a escala de la cancha grande. */
-.cancha-tactica-col .puesto { min-width: 54px; padding: 6px 9px; gap: 2px; }
-.cancha-tactica-col .puesto-icono { font-size: 1rem; }
-.cancha-tactica-col .puesto-corto { font-size: 1rem; }
-.cancha-tactica-col .puesto-zona { font-size: .58rem; }
-/* Los rótulos de zona se apartan de las fichas: el de ataque, centrado en
-   su franja, quedaba tapado por la ficha CEN; ahora va pegado a la línea
-   de 3 m. */
-.cancha-tactica-col .cancha-zona-ataque { align-items: flex-end; padding-bottom: 6px; }
-.cancha-tactica-col .cancha-etiqueta-ataque,
-.cancha-tactica-col .cancha-etiqueta-zaga { font-size: .56rem; }
-.posiciones-lista-col {
-  display: grid;
-  grid-auto-rows: minmax(54px, 1fr);
-  align-content: stretch;
-  max-height: none;
-}
-/* Sin ancho para cancha y lista juntas, solo la lista (que ya indica la
-   zona de cada puesto). */
-@container paso (max-width: 519px) {
-  .posicion-split-layout { grid-template-columns: minmax(0, 1fr); }
-  .cancha-tactica-col { display: none; }
-}
-
-/* --- Paso 3 · Fichas de club (base del modo adaptativo) --- */
-.grid-clubes-debut {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-auto-rows: minmax(64px, 1fr);
-  align-content: stretch;
-  overflow-y: auto;
-}
-.club-debut-card { position: relative; }
-@container paso (min-width: 600px) {
-  /* Tres fichas en columna con el escudo grande, en vez de tres filas
-     estrechas con medio panel vacío. */
-  .grid-clubes-debut { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .club-debut-card { flex-direction: column; justify-content: center; text-align: center; gap: 12px; }
-  .club-debut-card .escudo { width: clamp(62px, 15vh, 140px); height: auto; }
-  .club-debut-details { flex: 0 0 auto; align-items: center; }
-  .club-check-ico { position: absolute; top: 10px; right: 10px; }
-}
-
-/* --- Paso 3 · Deslizadores de atributos --- */
-.grid-atributos-sliders {
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: minmax(56px, 1fr);
-  align-content: stretch;
-}
-@container paso (min-width: 300px) {
-  .grid-atributos-sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.attr-slider-card { justify-content: center; }
-.attr-slider-card .attr-val { font-size: clamp(1.05rem, 2.6vh, 1.6rem); }
-
-/* --- Ajustes del modo adaptativo --- */
-/* Tope algo mayor para que la tablet en vertical también llene. */
-.panel-creacion-wizard { max-height: 1100px; }
-
-/* Fichas de país estrechas: sin los puntos de color, que se comían el
-   ancho y cortaban el nombre ("Es…", "Pol…"); la marca de elegida pasa a
-   la esquina para no ocupar sitio en la fila. */
-@container paso (max-width: 559px) {
-  .pais-card-pro { position: relative; padding-right: 22px; }
-  .pais-card-pro .pais-kit-dots { display: none; }
-  .pais-card-pro .pais-check-ico { position: absolute; top: 50%; right: 6px; transform: translateY(-50%) scale(.6); }
-  .pais-card-pro.elegido .pais-check-ico { transform: translateY(-50%); }
-}
-
-@container paso (min-width: 270px) {
-  .grid-atributos-sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-/* =====================================================================
-   PASO 3 · CLUB Y ATRIBUTOS
-   Arriba, una franja compacta con los tres clubes candidatos; debajo, los
-   atributos, que se quedan con todo el alto restante. Por separado, el
-   paso del club eran tres fichas estiradas a toda la pantalla.
-   ===================================================================== */
-.paso-club-atributos { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
-.seccion-cabecera {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  margin-bottom: 8px;
-}
-.seccion-rotulo {
-  font-size: .68rem;
-  font-weight: 800;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--texto-tenue);
-}
-.seccion-nota {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: .78rem;
-  color: var(--texto-tenue);
-}
-.seccion-nota b { color: var(--texto-medio); }
-.atributos-seccion .puntos-counter-badge { margin-left: auto; }
-
-/* Clubes: tres fichas en una fila, de alto natural (no se estiran). */
-.club-seccion { flex: 0 0 auto; }
-.club-seccion .grid-clubes-debut {
-  flex: none;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: auto;
-  gap: 8px;
-  overflow: visible;
-}
-.club-seccion .club-debut-card {
-  flex-direction: row;
-  justify-content: flex-start;
-  text-align: left;
-  gap: 10px;
-  padding: 10px 26px 10px 12px;
-}
-.club-seccion .club-debut-card .escudo { width: 46px; height: auto; }
-.club-seccion .club-debut-details { flex: 1 1 auto; min-width: 0; align-items: flex-start; }
-.club-seccion .club-debut-nombre { font-size: .95rem; }
-.club-seccion .club-check-ico { position: absolute; top: 8px; right: 8px; }
-
-/* Estrecho: fichas verticales mínimas (escudo y nombre) para que los tres
-   clubes quepan en una fila y quede sitio para los atributos. */
-@container paso (max-width: 599px) {
-  .club-seccion .club-debut-card {
-    flex-direction: column;
-    text-align: center;
-    gap: 4px;
-    padding: 8px 6px;
-  }
-  .club-seccion .club-debut-card .escudo { width: 34px; }
-  .club-seccion .club-debut-details { align-items: center; }
-  .club-seccion .club-debut-nombre {
-    font-size: .74rem;
-    line-height: 1.15;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .club-seccion .club-debut-liga,
-  .club-seccion .prest-num { display: none; }
-  .club-seccion .club-debut-prestigio { font-size: .62rem; justify-content: center; }
-  .club-seccion .club-check-ico { top: 4px; right: 4px; }
-  .atributos-seccion .seccion-nota { display: none; }
-}
-
-/* Atributos: ocupan el resto y sus filas crecen para llenarlo. */
-.atributos-seccion { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.atributos-seccion .grid-atributos-sliders { flex: 1 1 auto; min-height: 0; }
-
 
 /* ==================================================================
    PARTIDA SIN SCROLL · MARCO FIJO
@@ -3495,7 +1937,6 @@ body.marco-fijo .tabla-envoltorio-tray { overflow: hidden; }
    mandan sobre cualquier regla de la tira móvil o de las capas. */
 #ficha.oculto, #trayectoria.oculto { display: none !important; }
 
-
 /* ============ RELLENO ELÁSTICO DEL PANEL (escala con su alto) ============ */
 .panel-entreno .ficha-entreno { gap: clamp(4px, 1.2cqh, 12px); }
 .panel-entreno .ficha-icono .ico { width: clamp(26px, 5.5cqh, 52px); height: clamp(26px, 5.5cqh, 52px); }
@@ -3634,11 +2075,11 @@ body.marco-fijo .tabla-envoltorio-tray { overflow: hidden; }
    Pantalla de inicio a sangre: grada, título jugando por encima de la red
    y pista en primer plano. El dibujo está en js/portada.js y toma de aquí
    todas las medidas (la palabra, el hueco de la red y el pie). */
-body.en-portada #app { max-width: none; }
-body.en-portada .contenido { padding: 0; }
-body.en-portada .pie, body.en-portada .marca { display: none; }
-body.en-portada .cabecera::before, body.en-portada .cabecera::after { display: none; }
-body.en-portada .cabecera {
+body:is(.en-portada, .en-creacion) #app { max-width: none; }
+body:is(.en-portada, .en-creacion) .contenido { padding: 0; }
+body:is(.en-portada, .en-creacion) .pie, body:is(.en-portada, .en-creacion) .marca { display: none; }
+body:is(.en-portada, .en-creacion) .cabecera::before, body:is(.en-portada, .en-creacion) .cabecera::after { display: none; }
+body:is(.en-portada, .en-creacion) .cabecera {
   position: absolute; inset: 0 0 auto auto;
   background: none; border: 0; box-shadow: none;
   backdrop-filter: none; -webkit-backdrop-filter: none;
@@ -3737,3 +2178,261 @@ body.en-portada .cabecera {
   .portada { cursor: default; }
   .portada-pista-juego { display: none; }
 }
+
+/* ============================ CREACIÓN ============================
+   Cartel a sangre en tintas planas: sin tarjetas, sin bordes redondeados y
+   sin brillos. --fondo y --tinta los pone ui.js según el país, la pista o
+   el club. El mismo esqueleto sirve para los tres pasos: texto, escena,
+   tira y acción. */
+.vest {
+  --margen: clamp(16px, 3vw, 48px);
+  --col: 100vw;
+  position: relative;
+  display: grid;
+  grid-template: "nav" auto "texto" auto "escena" minmax(0, 1fr) "tira" auto "accion" auto / minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--tinta);
+  background: var(--fondo);
+  transition: background-color .35s, color .35s;
+}
+.vest button { font-family: var(--fuente-display); font-weight: 700; color: inherit; cursor: pointer; }
+.vest :is(button, input):focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.vest-titulo:focus { outline: none; }
+
+.vest-nav {
+  grid-area: nav; z-index: 3;
+  display: flex; align-items: center; gap: clamp(12px, 2vw, 26px);
+  height: 58px; padding: 0 76px 0 var(--margen);
+}
+.vest-nav button {
+  min-width: 32px; padding: 8px 0 5px; background: none;
+  border: 0; border-bottom: 4px solid transparent;
+  font-size: 1.12rem; line-height: 1;
+}
+.vest-nav button[aria-current] { border-color: currentColor; }
+.vest-nav button:disabled { opacity: .55; cursor: default; }
+.vest-nav .vest-volver { width: 34px; font-size: 1.7rem; text-align: left; }
+
+.vest-texto { grid-area: texto; z-index: 2; padding: 0 var(--margen); pointer-events: none; }
+.vest-titulo { margin: 0; font-family: var(--fuente-display); font-weight: 700; text-transform: uppercase; }
+.vest-previa { display: block; font-size: clamp(1.15rem, 2.6dvh, 1.9rem); line-height: 1; }
+.vest-grande {
+  --tope: 10.5dvh;
+  display: block; margin-top: .12em; margin-left: -.03em; white-space: nowrap;
+  font-size: min(var(--tope), calc((var(--col) - 2 * var(--margen)) / var(--ancho, 3)));
+  line-height: .86; letter-spacing: -.01em;
+}
+.vest-grande.largo { --tope: 5dvh; line-height: .94; white-space: normal; text-wrap: balance; }
+.vest-nota { margin: 12px 0 0; max-width: 40ch; font-size: 1rem; font-weight: 550; line-height: 1.42; text-wrap: pretty; }
+
+.vest-escena { grid-area: escena; position: relative; container-type: size; }
+.vest-tira { grid-area: tira; position: relative; z-index: 2; }
+.vest-accion { grid-area: accion; z-index: 2; padding: 12px var(--margen) calc(14px + env(safe-area-inset-bottom)); }
+.vest-accion button {
+  width: 100%; padding: 19px 22px 18px;
+  color: var(--fondo); background: var(--tinta);
+  border: 0; font-size: 1.6rem; line-height: 1; text-align: left;
+  transition: background-color .35s, color .35s;
+}
+.vest-accion button::after { content: "→"; float: right; transition: transform .25s var(--ease); }
+.vest-accion button:hover::after { transform: translateX(6px); }
+.vest-accion button.falta { color: var(--tinta); background: transparent; box-shadow: inset 0 0 0 3px var(--tinta); }
+.vest-accion button.falta::after { content: none; }
+
+/* ---- La camiseta (grande en el paso 1, de pie en la pista en el 2) ---- */
+.camisa {
+  position: absolute; aspect-ratio: 1; container-type: inline-size;
+  view-transition-name: camisa;
+}
+.camisa-svg { display: block; width: 100%; height: 100%; }
+.camisa .tela { fill: var(--kit-base); transition: fill .35s; }
+.camisa .sombra { fill: #000; opacity: .11; }
+.camisa .vivo { fill: color-mix(in srgb, var(--kit-detalle) 86%, #000); transition: fill .35s; }
+.camisa .costura { fill: none; stroke: #000; stroke-opacity: .2; stroke-width: 4; stroke-dasharray: 11 8; }
+.vest .camisa-nombre, .vest .camisa-dorsal {
+  position: absolute; left: 26%; width: 48%; padding: 0;
+  font-family: var(--fuente-display); font-weight: 700; text-align: center; text-transform: uppercase;
+  color: var(--kit-texto); background: none; border: 0; border-radius: 0;
+}
+.vest .camisa-nombre { top: 17%; height: 12.5%; font-size: calc(var(--cuerpo-nombre) * 1cqw); line-height: 12.5cqw; white-space: nowrap; }
+.vest .camisa-dorsal { top: 31%; height: 37%; font-size: calc(var(--cuerpo-dorsal) * 1cqw); line-height: 37cqw; letter-spacing: -.01em; }
+
+.camisa-grande { left: 50%; top: 0; width: min(124cqw, 117cqh); transform: translateX(-50%); }
+/* Hilván bajo el nombre: dice que ahí se escribe sin parecer un campo. */
+.vest input.camisa-nombre {
+  background: repeating-linear-gradient(90deg, var(--kit-texto) 0 9px, transparent 9px 16px) 0 100% / 100% 3px no-repeat;
+  caret-color: var(--kit-texto);
+}
+.camisa-nombre::placeholder { color: inherit; opacity: .62; }
+.vest .camisa input:focus-visible { outline: none; background-color: color-mix(in srgb, var(--kit-texto) 14%, transparent); }
+.camisa-mandos {
+  position: absolute; left: 27%; right: 27%; top: 70%; height: max(44px, 9.5cqw);
+  display: grid; grid-template-columns: max(44px, 11cqw) 1fr max(44px, 11cqw);
+}
+.camisa-mandos button { padding: 0; color: var(--kit-texto); background: none; border: 0; font-size: clamp(1rem, 4cqw, 1.7rem); }
+.camisa-mandos button:not(#btn-dorsal-random) { font-size: clamp(1.9rem, 8cqw, 3.4rem); line-height: 1; }
+.camisa-mandos button:hover { background: color-mix(in srgb, var(--kit-texto) 14%, transparent); }
+.manga {
+  position: absolute; top: 28%; width: 20cqw; height: max(48px, 13cqw); padding: 0;
+  color: var(--kit-texto) !important; background: none; border: 0;
+  font-size: clamp(.95rem, 3.8cqw, 2rem); opacity: .72; transition: opacity .2s;
+}
+.manga-izq { left: 8%; transform: rotate(30deg); }
+.manga-der { right: 8%; transform: rotate(-30deg); }
+.manga:hover, .manga[aria-pressed="true"] { opacity: 1; }
+.manga[aria-pressed="true"] { text-decoration: underline; text-decoration-thickness: .13em; text-underline-offset: .16em; }
+.camisa-balon {
+  position: absolute; left: 10.5%; top: 54%; width: 12.5%;
+  transition: transform .62s cubic-bezier(.4, .1, .6, .9); pointer-events: none;
+}
+.camisa-balon svg { display: block; width: 100%; }
+[data-mano="derecha"] .camisa-balon { transform: translateX(531%); }
+
+.banderas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding-top: 14px; background: linear-gradient(transparent 14px, var(--fondo) 14px); }
+.pais { padding: 0; background: var(--fondo); border: 0; transition: transform .25s var(--ease), background-color .35s; }
+.pais .bandera { display: block; width: 100%; height: clamp(30px, 5.2dvh, 92px); }
+.pais span { display: block; padding: 5px 0 8px; font-size: clamp(.8rem, 1.25vw, 1.15rem); line-height: 1; white-space: nowrap; }
+.pais:hover { transform: translateY(-5px); }
+.pais[aria-pressed="true"] { position: relative; z-index: 1; transform: translateY(-6px); color: var(--fondo); background: var(--tinta); }
+
+/* ---- La pista ---- */
+.red-alta {
+  --alto: clamp(44px, 15cqh, 120px);
+  position: absolute; left: 1cqw; right: 1cqw; top: calc(var(--fondo-pista, 30%) - var(--alto) - 1cqh); height: var(--alto);
+  background:
+    linear-gradient(#fbf6ec 0 0) top / 100% 9px no-repeat,
+    linear-gradient(#fbf6ec 0 0) bottom / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, rgba(251, 246, 236, .42) 0 1px, transparent 1px 13px),
+    repeating-linear-gradient(rgba(251, 246, 236, .42) 0 1px, transparent 1px 13px);
+}
+.red-alta::before, .red-alta::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 6px; height: 165%;
+  background: repeating-linear-gradient(#d3262f 0 12px, #fbf6ec 12px 24px);
+}
+.red-alta::after { left: auto; right: 0; }
+.suelo {
+  position: absolute; left: 3%; right: 3%; bottom: 2cqh; height: 112cqh;
+  display: grid; grid-template: 1fr 1.7fr / repeat(6, 1fr); gap: 6px; padding: 6px;
+  background: #fbf6ec;
+  transform: perspective(170cqh) rotateX(35deg); transform-origin: 50% 100%;
+}
+.sitio {
+  grid-column: span 2; padding: 0 0 .5em;
+  display: flex; align-items: flex-end; justify-content: center;
+  color: #2a0e02 !important; background: #f47a2a; border: 0;
+  font-size: min(5.5cqw, 13cqh); line-height: 1; text-transform: uppercase;
+  transition: background-color .2s;
+}
+.sitio-libero, .sitio-colocador { grid-column: span 3; font-size: min(7.8cqw, 17cqh); }
+.sitio span { transform: scaleY(1.5); transform-origin: 50% 100%; }
+.sitio:hover { background: #ff9247; }
+.sitio[aria-pressed="true"] { background: #ffc23d; }
+.vest .sitio:focus-visible { outline-offset: -8px; outline-color: #2a0e02; }
+.camisa-pie {
+  width: calc(min(33cqw, 40cqh) * var(--lejania, 1));
+  translate: 0 0; transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+.camisa-pie::after {
+  content: ""; position: absolute; z-index: -1; left: 14%; right: 14%; bottom: -5%; height: 11%;
+  background: rgba(30, 8, 0, .34); border-radius: 50%;
+}
+
+/* ---- Banderines y columnas ---- */
+.banderines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2.4cqw, 30px); height: 100%; padding: 0 var(--margen); }
+.banderin { height: 94%; padding: 0; background: none; border: 0; transition: height .4s var(--ease); }
+.banderin:nth-child(1) { height: 86%; } .banderin:nth-child(3) { height: 89%; }
+.vest .banderin:hover { height: 97%; }
+.banderin-tela {
+  display: flex; flex-direction: column; align-items: center; gap: 1.6cqh;
+  height: 100%; padding: 5cqh 4% 0;
+  color: var(--club-tinta);
+  background: linear-gradient(var(--club-acento) 0 0) top / 100% 2.5cqh no-repeat, color-mix(in srgb, var(--club) 86%, #fff);
+  --pico: min(18cqh, 13cqw); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--pico)), 50% 100%, 0 calc(100% - var(--pico)));
+}
+.banderin svg { width: auto; height: 36cqh; max-width: 70%; min-height: 0; flex: 0 1 auto; }
+.banderin b { font-size: clamp(.95rem, min(3.6cqw, 9cqh), 1.9rem); line-height: 1; text-wrap: balance; overflow-wrap: anywhere; }
+.banderin small { font-family: var(--fuente); font-size: .78rem; font-weight: 550; }
+.vest .banderines .banderin[aria-pressed="true"] { height: 100%; }
+/* El elegido se funde con el fondo del mismo color: lo dibuja su orla. */
+.banderin[aria-pressed="true"] .banderin-tela { color: var(--club); background: var(--club-acento); }
+
+.puntos { display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 10px var(--margen) 4px; font-weight: 550; line-height: 1.25; }
+.puntos b { font-family: var(--fuente-display); font-size: 2.6rem; line-height: .9; color: var(--acento); font-variant-numeric: tabular-nums; }
+.columnas { --alto: 31dvh; display: flex; gap: 3px; height: var(--alto); }
+.columna-attr {
+  position: relative; flex: 1; min-width: 0;
+  cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: color-mix(in srgb, var(--tinta) 9%, transparent);
+}
+.columna-attr:hover { background: color-mix(in srgb, var(--tinta) 15%, transparent); }
+.columna-attr input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.columna-attr:has(input:focus-visible) { outline: 3px solid var(--acento); outline-offset: -3px; }
+/* La cifra va siempre arriba: siguiendo a la columna chocaba con el rótulo. */
+.columna-pista {
+  position: absolute; inset: 2.3rem 0 0;
+  background: linear-gradient(to top, var(--tinta) var(--base), var(--fondo) var(--base) calc(var(--base) + 3px), var(--acento) calc(var(--base) + 3px) var(--valor), transparent var(--valor));
+}
+.columna-attr output {
+  position: absolute; left: 0; right: 0; bottom: 100%; height: 2.3rem; line-height: 2.4rem;
+  font-family: var(--fuente-display); font-weight: 700; font-size: clamp(1.5rem, 3vw, 2.2rem); text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* El rótulo cambia de color justo donde llega la columna. */
+.columna-nombre {
+  position: absolute; inset: 0; padding: 10px 0;
+  display: flex; align-items: center;
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  font-family: var(--fuente-display); font-weight: 700; text-transform: uppercase;
+  /* «Colocación», la más larga, mide 4,6 cuerpos: así cabe siempre entera. */
+  font-size: min(8vw, 3.6rem, calc((var(--alto) - 2.3rem - 20px) / 4.6)); line-height: 1; white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(to bottom, var(--fondo) var(--valor), color-mix(in srgb, var(--tinta) 62%, transparent) var(--valor));
+  -webkit-background-clip: text; background-clip: text;
+}
+
+/* Apaisado: el texto y el botón a la izquierda, la escena a la derecha. */
+@media (min-aspect-ratio: 1/1) {
+  .vest {
+    --col: 37vw;
+    grid-template: "nav nav" auto "texto escena" minmax(0, 1fr) "accion escena" auto "tira tira" auto / 37vw minmax(0, 1fr);
+  }
+  .vest-texto { padding: clamp(10px, 6dvh, 70px) 0 0 var(--margen); }
+  .vest-grande { --tope: 23dvh; }
+  .vest-grande.largo { --tope: 7.2dvh; }
+  [data-paso="3"] .vest-texto { padding-top: 2dvh; }
+  .vest-previa { font-size: clamp(1.1rem, 4dvh, 2.4rem); }
+  .vest-nota { margin-top: clamp(8px, 2.4dvh, 22px); font-size: clamp(.94rem, 1.35vw, 1.25rem); }
+  .vest-accion { padding: 10px 0 clamp(14px, 4dvh, 40px) var(--margen); }
+  .vest-accion button { font-size: clamp(1.3rem, 3.4dvh, 2rem); padding-block: clamp(12px, 2.4dvh, 24px); }
+  .vest-nav { height: clamp(46px, 8dvh, 66px); padding-right: 140px; }
+  .vest-nav button { font-size: clamp(1.1rem, 2.4dvh, 1.35rem); }
+  .vest-escena { margin-top: calc(-1 * clamp(20px, 5dvh, 50px)); }
+  [data-paso="3"] .vest-escena { margin-top: calc(-1 * clamp(46px, 8dvh, 66px)); padding-right: 150px; }
+  .banderas { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .pais .bandera { height: clamp(34px, 8dvh, 92px); }
+  .columnas { --alto: 34dvh; }
+}
+/* En vertical el alto del texto no puede bailar al elegir. */
+@media (max-aspect-ratio: 1/1) {
+  [data-paso="1"] .vest-nota { display: none; }
+  [data-paso="2"] .vest-texto { min-height: calc(10.5dvh + 8.4rem); }
+  [data-paso="3"] .vest-texto { min-height: calc(12dvh + 4.6rem); }
+  .vest-escena { margin-top: 6px; }
+}
+@media (max-height: 640px) {
+  .vest-nav { height: 48px; }
+  .vest-nota { margin-top: 7px; font-size: .92rem; line-height: 1.34; }
+  .vest-accion { padding-block: 8px; }
+  .vest-accion button { padding-block: 13px; font-size: 1.35rem; }
+  .puntos { padding-block: 5px 2px; font-size: .9rem; }
+  .puntos b { font-size: 1.9rem; }
+}
+@container (max-height: 190px) { .banderin small { display: none; } }
+@media (max-height: 480px) { [data-paso="3"] .vest-nota { display: none; } }
+@media (max-width: 350px) { .puntos { font-size: .8rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .vest, .vest * { transition: none !important; }
+}
+::view-transition-group(camisa) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3, .9, .3, 1); }
