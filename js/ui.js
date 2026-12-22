@@ -1297,6 +1297,52 @@ function renderResultadoEvento(resultado, cb) {
   };
 }
 
+/* ================= GRÁFICO DE EVOLUCIÓN =================
+   Valoración temporada a temporada sobre el eje completo de la carrera
+   (16 → 38 años). Es el bloque elástico del resumen y del balance final:
+   crece hasta llenar el alto libre del panel, así la columna izquierda
+   termina a la misma altura que la trayectoria sin dejar huecos vacíos. */
+function graficoEvolucion(jugador, titulo = "Evolución de tu valoración") {
+  const puntos = jugador.historialTemporadas.map((t) => ({ edad: t.edad, ovr: t.overall }));
+  if (!puntos.length) return "";
+  const valores = puntos.map((p) => p.ovr);
+  const min = Math.max(0, Math.floor((Math.min(...valores) - 6) / 10) * 10);
+  const max = Math.min(100, Math.ceil((Math.max(...valores) + 6) / 10) * 10);
+  const x = (edad) => ((edad - EDAD_INICIAL) / (EDAD_RETIRO_OBLIGATORIO - EDAD_INICIAL)) * 100;
+  const y = (ovr) => 100 - ((ovr - min) / (max - min || 1)) * 100;
+  const linea = puntos.map((p) => `${x(p.edad).toFixed(2)},${y(p.ovr).toFixed(2)}`).join(" ");
+  const area = `${x(puntos[0].edad).toFixed(2)},100 ${linea} ${x(puntos[puntos.length - 1].edad).toFixed(2)},100`;
+  const ultimo = puntos[puntos.length - 1];
+  const delta = puntos.length > 1 ? ultimo.ovr - puntos[puntos.length - 2].ovr : 0;
+  const deltaTxt = puntos.length > 1
+    ? `<b class="${delta >= 0 ? "positivo" : "negativo"}">${delta >= 0 ? "+" : ""}${delta}</b> respecto a la temporada anterior`
+    : "Primera temporada como profesional";
+  const marcas = [min, Math.round((min + max) / 2), max];
+
+  return `
+    <div class="evolucion">
+      <div class="evolucion-cabecera">
+        <span class="bloque-titulo">${titulo}</span>
+        <span class="evolucion-delta">${deltaTxt}</span>
+      </div>
+      <div class="evolucion-lienzo">
+        ${marcas.map((m) => `<span class="evolucion-guia" style="top:${y(m)}%"><i>${m}</i></span>`).join("")}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="evolucion-relleno" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ff6b1a" stop-opacity=".38"/>
+              <stop offset="1" stop-color="#ff6b1a" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <polygon points="${area}" fill="url(#evolucion-relleno)"/>
+          <polyline points="${linea}" fill="none" stroke="#ff8a3d" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        </svg>
+        ${puntos.map((p, i) => `<span class="evolucion-punto${i === puntos.length - 1 ? " actual" : ""}" style="left:${x(p.edad)}%; top:${y(p.ovr)}%" title="${p.edad} años · ${p.ovr}">${i === puntos.length - 1 ? `<em>${p.ovr}</em>` : ""}</span>`).join("")}
+      </div>
+      <div class="evolucion-eje"><span>${EDAD_INICIAL} años</span><span>${Math.round((EDAD_INICIAL + EDAD_RETIRO_OBLIGATORIO) / 2)}</span><span>${EDAD_RETIRO_OBLIGATORIO} años</span></div>
+    </div>`;
+}
+
 /* ================= RESUMEN DE TEMPORADA ================= */
 function renderResumenTemporada(jugador, resultado, cb) {
   // Ojo: si el club ascendió/descendió esta misma temporada, jugador.club.division
@@ -1367,6 +1413,7 @@ function renderResumenTemporada(jugador, resultado, cb) {
         ${vitrinaHtml}
         <div class="chips">${chipsHtml}</div>
         <div class="stats-grid stats-${tilesDatos.length}">${tiles}</div>
+        ${graficoEvolucion(jugador)}
         ${finanzasHtml}
       </div>
       <div class="opciones panel-acciones">
@@ -1562,6 +1609,9 @@ function renderRetiro(jugador, legado, cb) {
         <section class="retiro-bloque retiro-palmares">
           <h3 class="bloque-titulo">Palmarés</h3>
           ${palmares}
+        </section>
+        <section class="retiro-bloque retiro-evolucion">
+          ${graficoEvolucion(jugador, "Tu valoración, temporada a temporada")}
         </section>
         <section class="retiro-bloque retiro-clubes">
           <h3 class="bloque-titulo">Clubes defendidos</h3>
