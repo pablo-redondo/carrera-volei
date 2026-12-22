@@ -45,6 +45,21 @@ const LOGROS = [
     descripcion: "Acumula 5 títulos a lo largo de tu carrera.",
     condicion: (j) => j.titulos.length >= 5 },
 
+  { id: "doblete", categoria: "Títulos", icono: "🎉", nombre: "Doblete",
+    descripcion: "Gana la liga y la copa en la misma temporada.",
+    condicion: (j) => j.historialTemporadas.some((t) => t.titulos?.length >= 2) },
+  { id: "sangre_fria", categoria: "Títulos", icono: "🧊", nombre: "Sangre fría",
+    descripcion: "Gana 5 partidos decisivos.",
+    condicion: (j) => j.decisivos?.v >= 5 },
+
+  // ---- Historia ----
+  { id: "rival", categoria: "Historia", icono: "⚔️", nombre: "Cuentas pendientes",
+    descripcion: "Gana 5 duelos a tu rival de siempre.",
+    condicion: (j) => j.rival?.v >= 5 },
+  { id: "karma", categoria: "Historia", icono: "🔁", nombre: "Todo vuelve",
+    descripcion: "Vive las consecuencias de 3 decisiones antiguas.",
+    condicion: (j) => j.consecuencias >= 3 },
+
   // ---- Selección nacional ----
   { id: "convocado", categoria: "Selección nacional", icono: "🌐", nombre: "La absoluta",
     descripcion: "Recibe tu primera convocatoria con la selección.",

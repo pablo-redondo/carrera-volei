@@ -679,7 +679,7 @@ const EVENTOS_TEMPORADA = [
     ],
   },
   {
-    texto: (j) => `El club atraviesa un bache de resultados y la directiva plantea cambios en el once inicial.`,
+    texto: (j) => `El club atraviesa un bache de resultados y la directiva plantea cambios en el equipo titular.`,
     opciones: [
       {
         texto: "Pedir explicaciones directamente al entrenador",
@@ -702,17 +702,6 @@ const EVENTOS_TEMPORADA = [
 /* ---------------- Torneos internacionales ---------------- */
 const TORNEOS = ["Campeonato de Europa", "Copa del Mundo", "Juegos Olímpicos", "Liga de Naciones"];
 
-/* ---------------- Frases de resumen de clasificación ---------------- */
-const FRASES_CAMPEON = [
-  "¡Alzáis el título entre una ovación cerrada de vuestra afición!",
-  "Cerráis una temporada perfecta levantando el trofeo de campeones.",
-  "El equipo entero se funde en un abrazo tras confirmar el título.",
-];
-const FRASES_TEMPORADA_DIFICIL = [
-  "La temporada termina entre la decepción de una campaña muy irregular.",
-  "Un curso para el olvido: el equipo nunca encontró su mejor versión.",
-];
-
 /* ---------------- Imprevistos económicos de fin de temporada ----------------
    Se suman al sueldo de la temporada: factor = variación sobre el ingreso bruto. */
 const EVENTOS_ECONOMICOS = [
@@ -732,5 +721,4 @@ export {
   ATRIBUTOS, POSICIONES, PUNTOS_CREACION, TOPE_CREACION,
   PAISES,
   EVENTOS_PRETEMPORADA, EVENTOS_TEMPORADA, EVENTOS_ECONOMICOS, TORNEOS,
-  FRASES_CAMPEON, FRASES_TEMPORADA_DIFICIL,
 };
