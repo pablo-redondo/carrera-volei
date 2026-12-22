@@ -129,6 +129,7 @@ function tenir(el, fondo, acento) {
   const a = acento === "#ffffff" ? CREMA : acento;
   el.style.setProperty("--fondo", f);
   el.style.setProperty("--tinta", tintaSobre(f));
+  el.style.setProperty("--tono", f);
   el.style.setProperty("--acento", a);
   el.style.setProperty("--acento-tinta", tintaSobre(a));
 }
@@ -196,9 +197,10 @@ function renderSidebar(jugador, opts = {}) {
 
   const liga = PAISES[club.paisId].ligas[club.division].nombre;
   const e = jugador.estadisticasCarrera;
-  const totales = jugador.posicionId === "libero"
-    ? [["partidos", e.partidosTotales], ["defensas", e.defensasTotales]]
-    : [["partidos", e.partidosTotales], ["puntos", e.puntosTotales], ["aces", e.acesTotales]];
+  const datos = [
+    ["Edad", jugador.edad], ["Ahorros", formatearDinero(jugador.dinero)], ["Partidos", e.partidosTotales],
+    jugador.posicionId === "libero" ? ["Defensas", e.defensasTotales] : ["Puntos", e.puntosTotales],
+  ];
 
   const piezas = [
     ...jugador.titulos.map((t) => t.tipo),
@@ -224,17 +226,13 @@ function renderSidebar(jugador, opts = {}) {
       </div>
       <div class="ficha-percha">
         ${camisaPuesta(kitClub(club.nombre), jugador)}
-        <dl class="ficha-cifras">
-          <div class="ficha-media"><dt>Valoración</dt><dd>${overall}</dd></div>
-          <div><dt>Edad</dt><dd>${jugador.edad}</dd></div>
-          <div><dt>Ahorros</dt><dd>${formatearDinero(jugador.dinero)}</dd></div>
-        </dl>
+        <div class="ficha-perfil">
+          <p class="ficha-media">Valoración <b>${overall}</b></p>
+          <p>${banderaSvg(jugador.paisId, 21)} ${escapar(nombrePuesto(jugador.posicionId))}, ${jugador.manoHabil === "izquierda" ? "zurdo/a" : "diestro/a"}</p>
+          ${vitrina}
+        </div>
       </div>
-      <div class="ficha-datos">
-        <p>${banderaSvg(jugador.paisId, 21)} ${escapar(nombrePuesto(jugador.posicionId))}, ${jugador.manoHabil === "izquierda" ? "zurdo/a" : "diestro/a"}</p>
-        <p>${totales.map(([n, v]) => `<b>${v.toLocaleString("es-ES")}</b> ${n}`).join(" · ")}</p>
-        ${vitrina}
-      </div>
+      <dl class="ficha-datos">${datos.map(([n, v]) => `<div><dt>${n}</dt><dd>${typeof v === "number" ? v.toLocaleString("es-ES") : v}</dd></div>`).join("")}</dl>
       <div class="columnas">
         ${ATRIBUTOS.map((a) => {
           const v = jugador.atributos[a.id];
@@ -318,6 +316,9 @@ function renderTrayectoria(jugador) {
     }
   }
 
+  const nTemp = jugador.historialTemporadas.length;
+  const nTit = jugador.titulos.length;
+  const resumenTray = !nTemp ? "Acabas de empezar" : `${nTemp} ${nTemp === 1 ? "temporada" : "temporadas"}${nTit ? ` · ${nTit} ${nTit === 1 ? "título" : "títulos"}` : ""}`;
   const medallas = jugador.torneosInternacionales.filter((t) => esMedalla(t.resultado)).length;
   const n = jugador.convocatoriasSeleccion;
   const seleccion = n
@@ -325,7 +326,10 @@ function renderTrayectoria(jugador) {
     : `Todavía sin convocatorias con la selección ${PAISES[jugador.paisId].gentilicio}.`;
 
   el.innerHTML = `
-    <button type="button" class="tray-tira" data-capa="trayectoria" aria-label="Ver tu trayectoria, temporada a temporada">${anios.join("")}</button>
+    <button type="button" class="tray-tira" data-capa="trayectoria" aria-label="Ver tu trayectoria, temporada a temporada">
+      <span class="tray-rotulo"><b>Trayectoria</b><small>${resumenTray} · Ver tabla</small></span>
+      <span class="tray-anios">${anios.join("")}</span>
+    </button>
     <div class="tray-capa">
       <div>
         <h2 class="tray-titulo">Trayectoria</h2>
@@ -957,7 +961,7 @@ function renderResumenTemporada(jugador, resultado, cb) {
   pintarPantalla(`
     <div class="panel-juego panel-resumen${trofeos.length ? " con-titulos" : ""}">
       <div class="puesto-final">
-        <h2><b>${resultado.posicion}º</b> <span>de ${resultado.nClubes} en ${escapar(liga.nombre)}</span></h2>
+        <h2><b>${resultado.posicion}º</b><span>de ${resultado.nClubes} en ${escapar(liga.nombre)}</span></h2>
         <ol class="escalera" aria-hidden="true">
           ${Array.from({ length: resultado.nClubes }, (_, i) => `<li class="${i + 1 === resultado.posicion ? "tuyo" : ""}">${i + 1}</li>`).join("")}
         </ol>
