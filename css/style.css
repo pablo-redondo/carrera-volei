@@ -685,12 +685,12 @@ body.marco-fijo .ficha.oculto + .pantalla { grid-column: 1 / -1; }
 .partido-balon svg { display: block; width: 100%; height: 100%; }
 .sello {
   position: absolute; z-index: 3; left: 50%; top: 50%; max-width: 100%; padding: .1em .22em .14em; transform: translate(-50%, -50%) rotate(-4deg);
-  font-family: var(--fuente-display); font-weight: 800; font-size: min(26cqh, calc(74cqw / var(--ancho))); line-height: .9; text-transform: uppercase; white-space: nowrap;
+  font-family: var(--fuente-display); font-weight: 800; font-size: min(20cqh, calc(56cqw / var(--ancho))); line-height: .9; text-transform: uppercase; white-space: nowrap;
   color: var(--crema); background: var(--bien); animation: sello .28s var(--ease); pointer-events: none;
 }
 .sello.mal { background: var(--mal); }
 .sello.final { color: var(--fondo); background: var(--crema); font-size: min(38cqh, calc(78cqw / var(--ancho))); }
-@keyframes sello { from { transform: translate(-50%, -50%) rotate(7deg) scale(2.1); opacity: 0; } }
+@keyframes sello { from { transform: translate(-50%, -50%) rotate(7deg) scale(1.35); opacity: 0; } }
 /* Mismo alto con botón que con cronómetro: la pista no salta. */
 .partido-pie { flex: none; min-height: calc(clamp(1.35rem, 4.2cqh, 1.8rem) + 2 * clamp(13px, 2.9cqh, 22px)); display: flex; flex-direction: column; justify-content: center; gap: 10px; }
 .orden { display: flex; align-items: baseline; gap: .8em; font-size: clamp(.92rem, 2.6cqh, 1.12rem); font-weight: 500; line-height: 1.3; }

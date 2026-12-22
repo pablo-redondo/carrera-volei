@@ -501,7 +501,7 @@ export const JUGADAS = {
   remate:     { atributo: "ataque",     modo: "hueco",   filas: 3, orden: "Remata",   ayuda: "Toca una zona cuando su porcentaje esté alto.", exito: "¡Punto!", fallo: ["Bloqueada", "Fuera", "Defendida"] },
   saque:      { atributo: "saque",      modo: "hueco",   filas: 3, orden: "Saca",     ayuda: "Busca el hueco: los porcentajes suben y bajan.", exito: "¡Ace!", fallo: ["A la red", "Fuera"] },
   colocacion: { atributo: "colocacion", modo: "hueco",   filas: 1, orden: "Coloca",   ayuda: "Dásela a quien tenga menos bloqueo.", exito: "¡Punto!", fallo: ["Bloqueada", "Leída"], etiquetas: ["Zona 4", "Centro", "Zona 2"] },
-  bloqueo:    { atributo: "bloqueo",    modo: "lectura", filas: 1, orden: "Bloquea",  ayuda: "Adivina por dónde atacan. Si esperas mucho, no llegas.", exito: "¡Tapón!", fallo: ["Por el otro lado", "Se cuela"], etiquetas: ["Zona 4", "Centro", "Zona 2"] },
+  bloqueo:    { atributo: "bloqueo",    modo: "lectura", filas: 1, orden: "Bloquea",  ayuda: "Adivina por dónde atacan. Si esperas mucho, no llegas.", exito: "¡Bloqueo!", fallo: ["Por el otro lado", "Se cuela"], etiquetas: ["Zona 4", "Centro", "Zona 2"] },
   defensa:    { atributo: "defensa",    modo: "lectura", filas: 3, orden: "Defiende", ayuda: "Lee adónde va el balón. Si esperas mucho, no llegas.", exito: "¡Salvada!", fallo: ["Al suelo", "No llegas"] },
   recepcion:  { atributo: "recepcion",  modo: "lectura", filas: 3, orden: "Recibe",   ayuda: "Lee el saque y ponte debajo. Si esperas mucho, no llegas.", exito: "¡Perfecta!", fallo: ["Al suelo", "Se te va"] },
 };
