@@ -1004,6 +1004,8 @@ function renderPartido(jugador, partido, cb) {
     };
     function fotograma(ahora) {
       if (elegido || !vivo()) return;
+      // Con el menú o los logros abiertos, el reloj espera.
+      if (hayModal()) { anterior = ahora; requestAnimationFrame(fotograma); return; }
       t += Math.min(.05, (ahora - anterior) / 1000 || 0);
       anterior = ahora;
       if (t >= jugada.segundos) { elegir(null); return; }
@@ -1042,7 +1044,7 @@ function renderPartido(jugador, partido, cb) {
 
     zonas.forEach((z, i) => { z.onclick = () => elegir(i); });
     panel.onkeydown = (ev) => { const n = Number(ev.key); if (n >= 1 && n <= zonas.length) elegir(n - 1); };
-    zonas[0].focus({ preventScroll: true });
+    if (!hayModal()) zonas[0].focus({ preventScroll: true });
     if (quieto) {
       // Sin movimiento no hay reloj: una foto fija de la jugada, sin prisa.
       t = lectura ? jugada.segundos * .5 : Math.random() * 6;
@@ -1060,7 +1062,7 @@ function renderPartido(jugador, partido, cb) {
     pie.innerHTML = '<button type="button" class="accion" id="btn-continuar">Continuar</button>';
     const boton = document.getElementById("btn-continuar");
     boton.onclick = () => cb.onFin(ganado);
-    boton.focus({ preventScroll: true });
+    if (!hayModal()) boton.focus({ preventScroll: true });
     programarEncaje();
   }
 
@@ -1337,6 +1339,34 @@ function abrirLogros() {
   document.body.classList.add("modal-abierto");
 }
 
+const hayModal = () => document.body.classList.contains("modal-abierto");
+
+/* ================= MENÚ DE LA PARTIDA ================= */
+function inicializarMenuUI(cb) {
+  const modal = document.getElementById("modal-menu");
+  const boton = document.getElementById("btn-menu");
+  const abierto = (si) => {
+    modal.classList.toggle("oculto", !si);
+    document.body.classList.toggle("modal-abierto", si);
+  };
+  const cerrar = () => { abierto(false); boton.focus({ preventScroll: true }); };
+  boton.onclick = () => {
+    document.getElementById("menu-aviso").textContent = cb.temporadaAMedias()
+      ? "Tu carrera se guarda, pero esta temporada volverá a empezar."
+      : "Tu carrera se guarda y sigues donde la dejas.";
+    abierto(true);
+    document.getElementById("menu-seguir").focus({ preventScroll: true });
+  };
+  document.getElementById("cerrar-menu").onclick = cerrar;
+  document.getElementById("menu-seguir").onclick = cerrar;
+  document.getElementById("menu-inicio").onclick = () => { abierto(false); cb.onInicio(); };
+  document.getElementById("menu-nueva").onclick = () => { abierto(false); cb.onNueva(); };
+  modal.addEventListener("click", (e) => { if (e.target === modal) cerrar(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modal.classList.contains("oculto")) cerrar();
+  });
+}
+
 function cerrarLogros() {
   document.getElementById("modal-logros").classList.add("oculto");
   document.body.classList.remove("modal-abierto");
@@ -1380,5 +1410,5 @@ export {
   renderSidebar, actualizarCabeceraTemporada, renderInicio, renderCreacion,
   renderEntrenamiento, renderEvento, renderResultadoEvento, renderResumenTemporada,
   renderConvocatoria, renderFichajes, renderRetiro, renderPartido, renderCelebracion,
-  inicializarLogrosUI, mostrarLogroToast, renderTrayectoria,
+  inicializarLogrosUI, inicializarMenuUI, mostrarLogroToast, renderTrayectoria,
 };

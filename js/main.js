@@ -11,7 +11,7 @@ import {
   renderSidebar, actualizarCabeceraTemporada, renderInicio, renderCreacion,
   renderEntrenamiento, renderEvento, renderResultadoEvento, renderResumenTemporada,
   renderConvocatoria, renderFichajes, renderRetiro, renderPartido, renderCelebracion,
-  inicializarLogrosUI, mostrarLogroToast, renderTrayectoria,
+  inicializarLogrosUI, inicializarMenuUI, mostrarLogroToast, renderTrayectoria,
 } from "./ui.js";
 import { comprobarLogros } from "./logros.js";
 
@@ -76,6 +76,22 @@ function comprobarYNotificarLogros(ctx) {
 }
 
 /* ---------------- flujo del juego ---------------- */
+/* ¿Ya se ha jugado la temporada de la edad actual? */
+const temporadaJugada = ({ historialTemporadas: h, edad }) => h.length > 0 && h[h.length - 1].edad === edad;
+
+/* Retoma una partida guardada. Si la temporada ya se había jugado se sigue
+   por lo que faltaba; repetirla la apuntaría dos veces en el historial. */
+function retomar() {
+  const { jugador } = estado;
+  if (jugador.retirado) pantallaRetiro();
+  else if (!temporadaJugada(jugador)) pantallaEntrenamiento();
+  else {
+    refrescarCabecera();
+    if (estado.faltaSeleccion) pantallaComprobarSeleccion();
+    else pantallaSiguientePaso();
+  }
+}
+
 function pantallaInicio() {
   estado = { jugador: null, temporadaNum: 1 };
   refrescarCabecera();
@@ -85,7 +101,7 @@ function pantallaInicio() {
       const guardado = cargar();
       if (guardado && guardado.jugador) {
         estado = guardado;
-        if (estado.jugador.retirado) { pantallaRetiro(); } else { pantallaEntrenamiento(); }
+        retomar();
       } else {
         pantallaCreacion();
       }
@@ -94,6 +110,7 @@ function pantallaInicio() {
 }
 
 function pantallaCreacion() {
+  estado = { jugador: null, temporadaNum: 1 };
   refrescarCabecera();
   renderCreacion({
     onVolver: pantallaInicio,
@@ -176,6 +193,7 @@ function pantallaSimularTemporada() {
 function pantallaResumen(resultado) {
   resultado.finanzas = aplicarResultadoTemporada(estado.jugador, resultado);
   refrescarCabecera();
+  estado.faltaSeleccion = true;
   guardar();
 
   const motivos = [];
@@ -192,8 +210,9 @@ function pantallaResumen(resultado) {
 
 function pantallaComprobarSeleccion() {
   const info = comprobarSeleccionNacional(estado.jugador);
-  if (!info) { pantallaSiguientePaso(); return; }
+  estado.faltaSeleccion = false;
   guardar();
+  if (!info) { pantallaSiguientePaso(); return; }
   const torneo = info.torneoResultado;
   const seguir = () => {
     refrescarCabecera();
@@ -259,4 +278,9 @@ function pantallaRetiro() {
 
 /* ---------------- arranque ---------------- */
 inicializarLogrosUI();
+inicializarMenuUI({
+  temporadaAMedias: () => !estado.jugador.retirado && !temporadaJugada(estado.jugador),
+  onInicio: pantallaInicio,
+  onNueva: pantallaCreacion,
+});
 pantallaInicio();
