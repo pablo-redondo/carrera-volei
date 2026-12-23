@@ -22,7 +22,7 @@ export function iniciarPortada(raiz) {
   const fondo = raiz.querySelector(".portada-fondo");
   const escena = raiz.querySelector(".portada-escena");
   const palabra = raiz.querySelector(".portada-palabra");
-  const letras = [...palabra.children];
+  const letras = [...palabra.querySelectorAll("b")];
   const pie = raiz.querySelector(".portada-pie");
   const cf = fondo.getContext("2d");
   const ce = escena.getContext("2d");
@@ -47,9 +47,11 @@ export function iniciarPortada(raiz) {
     }
     letras.forEach((l) => { l.style.transform = ""; });
     const p = palabra.getBoundingClientRect();
+    // En vertical la palabra va en dos líneas: juega la de arriba.
+    const alto = letras[0].getBoundingClientRect().height;
     const hueco = raiz.querySelector(".portada-red").getBoundingClientRect();
     const altoRed = hueco.height * .8;
-    const yCinta = p.bottom - r.top + p.height * .012;
+    const yCinta = p.bottom - r.top + alto * .012;
     const yBajo = yCinta + altoRed;
     const ySuelo = yBajo + altoRed * .22;       // línea central, bajo la red
     const yHor = yCinta + altoRed * .62;        // donde acaba la pista al fondo
@@ -61,12 +63,12 @@ export function iniciarPortada(raiz) {
     const K = (W * .47 * D) / 4.5;
     G = {
       W, H, altoRed, yCinta, yBajo, ySuelo, yHor, yFinal, D, A, K, cx: W / 2,
-      salto: p.height * .13,      // cabe justo en el aire bajo «Carrera de»
-      radio: limitar(p.height * .17, 19, 38),
+      salto: alto * .13,      // cabe justo en el aire bajo «Carrera de»
+      radio: limitar(alto * .17, 19, 38),
       letras: letras.map((l) => {
         const c = l.getBoundingClientRect();
-        return { x: c.left - r.left + c.width / 2, y: p.top - r.top };
-      }),
+        return { x: c.left - r.left + c.width / 2, y: c.top - r.top };
+      }).filter((l) => l.y < p.top - r.top + alto / 2),
       techo: Math.max(24, (p.top - r.top) * .2),
     };
     const paso = Math.max(9, altoRed / 10);
@@ -171,7 +173,7 @@ export function iniciarPortada(raiz) {
   /* El balón busca una letra distinta de la última que tocó. */
   function aLetra() {
     let i;
-    do { i = (Math.random() * letras.length) | 0; } while (i === ultima);
+    do { i = (Math.random() * G.letras.length) | 0; } while (i === ultima);
     const l = G.letras[i];
     const salto = G.salto;
     lanzar(l.x, l.y - G.radio - salto, azar(G.techo, G.techo + (l.y - G.techo) * .3), () => {
@@ -399,8 +401,9 @@ export function iniciarPortada(raiz) {
     balon = null;
     medir();
     if (quieto) {
-      // Sin movimiento: una sola imagen, con el balón sobre la primera O.
-      const l = G.letras[1];
+      // Sin movimiento: una sola imagen, con el balón sobre la penúltima letra (a la
+      // izquierda está «Carrera de»).
+      const l = G.letras.at(-2);
       Object.assign(balon, { x: l.x, y: l.y - G.radio * 2.2, r: G.radio, ang: .4, delante: false });
     }
     pintar();

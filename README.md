@@ -8,9 +8,15 @@ otros clubes.
 
 ![Portada: el título asoma por encima de la red](docs/capturas/1.webp)
 
-| Creas al jugador en su camiseta | Juegas la final |
+| Creas al jugador en su camiseta | Llegas a la final |
 |---|---|
-| ![Creación del jugador: el nombre se escribe en la camiseta](docs/capturas/2.webp) | ![La final de liga, con la probabilidad de cada zona](docs/capturas/3.webp) |
+| ![Creación del jugador: el nombre se escribe en la camiseta](docs/capturas/2.webp) | ![Cartel de la final, con los escudos de los dos clubes frente a frente](docs/capturas/3.webp) |
+
+![La pista en perspectiva, con la probabilidad de acierto en cada zona](docs/capturas/4.webp)
+
+En el móvil no es la misma pantalla encogida: cada una se recoloca.
+
+![Cuatro pantallas en el móvil: portada, cartel del partido, pista y entrenamiento](docs/capturas/5.webp)
 
 HTML, CSS y JavaScript, sin framework, sin dependencias y sin proceso de compilación.
 
@@ -47,8 +53,30 @@ en todas partes sin guardar ninguna imagen.
 **Una partida antigua no rompe el juego.** Cada partida guardada lleva su versión y se
 comprueba antes de cargarla.
 
-**Se adapta y respeta tus ajustes.** Funciona en móvil y en vertical, y si tienes activado
-«reducir movimiento», la portada se queda quieta y los partidos van sin reloj.
+**Se adapta y respeta tus ajustes.** Funciona en móvil, tableta y ordenador, en vertical y
+tumbado, y si tienes activado «reducir movimiento», la portada se queda quieta y los
+partidos van sin reloj.
+
+## Diseño
+
+La idea es un cartel deportivo: tintas planas, cantos rectos y letra condensada enorme,
+como la de los dorsales. Sin tarjetas, sin degradados de relleno y sin plantilla.
+
+- **El color lo pone tu club.** Fichas por otro equipo y cambia todo el juego, hasta la
+  barra del navegador en el móvil. La tinta de encima se calcula para que siempre se lea.
+- **La partida nunca tiene scroll.** Cada pantalla ocupa justo la ventana. Las medidas van
+  con el tamaño de su zona (*container queries*), y si un texto muy largo no cabe, la
+  pantalla se reduce lo necesario.
+- **Portada.** En vertical, el título se parte en VOLEI / BOL para llenar el cielo. Se
+  adapta al sitio que dejan la red y los botones.
+- **Partidos.** Antes de jugar, los dos escudos frente a frente con sus colores. Después,
+  la pista en perspectiva con su red: delante si atacas, al fondo si defiendes.
+- **Desenlaces.** Lo que ganas o pierdes sale en cifras de marcador.
+- **Entre pantallas.** Una cortina del color del club descubre la siguiente sin hacer
+  esperar: se puede pulsar desde el primer instante.
+- **Menú y logros.** Son `<dialog>` nativos: teclado, foco y Escape funcionan como deben.
+  Los logros conseguidos destacan y los que faltan ocupan poco.
+- **Al compartir el enlace** sale una tarjeta con imagen y descripción.
 
 ## En local
 

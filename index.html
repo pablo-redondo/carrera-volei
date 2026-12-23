@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#070a10">
 <title>Carrera de Voleibol — Simulador</title>
+<meta name="description" content="Lleva la carrera de un jugador o jugadora de voleibol de los 16 a los 38 años: entrena, decide, ficha y juégate los títulos punto a punto.">
+<link rel="canonical" href="https://voley.pablo-redondo.dev/">
+<!-- Tarjeta al compartir el enlace -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://voley.pablo-redondo.dev/">
+<meta property="og:title" content="Carrera de Voleibol">
+<meta property="og:description" content="De los 16 a los 38 años: entrena, decide, ficha y juégate los títulos punto a punto.">
+<meta property="og:image" content="https://voley.pablo-redondo.dev/iconos/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="La palabra VOLEIBOL gigante detrás de una red, sobre una pista naranja">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="iconos/icono-48.png" sizes="48x48" type="image/png">
 <link rel="icon" href="iconos/icono.svg" sizes="any" type="image/svg+xml">
 <link rel="apple-touch-icon" href="iconos/icono-180.png">
@@ -238,34 +251,33 @@
     </footer>
   </div>
 
-  <!-- Modal de logros: vive fuera de #pantalla para poder abrirse desde
-       cualquier punto del juego sin tocar el estado de la partida. -->
-  <div id="modal-logros" class="modal-logros oculto" role="dialog" aria-modal="true" aria-label="Logros">
+  <!-- Logros y menú: diálogos nativos fuera de #pantalla, para poder abrirlos
+       desde cualquier punto del juego sin tocar el estado de la partida. -->
+  <dialog id="modal-logros" class="modal-logros" aria-labelledby="titulo-logros">
     <div class="modal-logros-caja">
       <div class="modal-logros-cabecera">
-        <div>
-          <h2>Logros</h2>
-        </div>
-        <button type="button" id="cerrar-logros" class="cerrar-logros" aria-label="Cerrar logros">✕</button>
+        <h2 id="titulo-logros">Logros</h2>
+        <button type="button" class="cerrar-logros" data-cerrar aria-label="Cerrar logros">✕</button>
       </div>
-      <div id="logros-contenido" class="modal-logros-cuerpo"></div>
+      <div id="logros-contenido" class="modal-logros-cuerpo" tabindex="0"></div>
     </div>
-  </div>
+  </dialog>
 
   <!-- Menú de la partida: seguir, volver al inicio o empezar otra carrera -->
-  <div id="modal-menu" class="modal-logros modal-menu oculto" role="dialog" aria-modal="true" aria-label="Menú">
+  <dialog id="modal-menu" class="modal-logros modal-menu" aria-labelledby="titulo-menu">
     <div class="modal-logros-caja">
       <div class="modal-logros-cabecera">
-        <h2>Menú</h2>
-        <button type="button" id="cerrar-menu" class="cerrar-logros" aria-label="Cerrar menú">✕</button>
+        <h2 id="titulo-menu">Menú</h2>
+        <button type="button" class="cerrar-logros" data-cerrar aria-label="Cerrar menú">✕</button>
       </div>
+      <div id="menu-quien" class="menu-quien"></div>
       <div class="menu-opciones">
-        <button type="button" id="menu-seguir"><b>Seguir jugando</b></button>
+        <button type="button" id="menu-seguir" data-cerrar autofocus><b>Seguir jugando</b></button>
         <button type="button" id="menu-inicio"><b>Volver al inicio</b><span id="menu-aviso"></span></button>
         <button type="button" id="menu-nueva"><b>Nueva carrera</b><span>La actual no se borra hasta que termines de crear la nueva.</span></button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- Avisos de logro conseguido, apilados en una esquina -->
   <div id="logros-toast" class="logros-toast-cont" aria-live="polite"></div>
