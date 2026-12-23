@@ -124,7 +124,19 @@ function pintarPantalla(html) {
   animarContadores(el);
   cerrarCapas();
   encajarTodo();
+  correrCortina(el);
   return el;
+}
+
+/* Cambio de pantalla en partida: un paño del color del club sale de la ficha
+   y se retira dejando ver lo nuevo. El HTML ya está puesto debajo, así que no
+   retrasa nada ni bloquea las pulsaciones. */
+function correrCortina(el) {
+  if (!document.body.classList.contains("marco-fijo") || sinMovimiento()) return;
+  el.animate(
+    { transform: ["scaleX(1)", "scaleX(0)"] },
+    { duration: 460, easing: "cubic-bezier(.7, 0, .2, 1)", pseudoElement: "::after" },
+  );
 }
 
 /* ================= COLORES DE CLUB =================
@@ -138,6 +150,11 @@ function tenir(el, fondo, acento) {
   el.style.setProperty("--tono", f);
   el.style.setProperty("--acento", a);
   el.style.setProperty("--acento-tinta", tintaSobre(a));
+  if (el === document.body) colorNavegador(f);
+}
+/* La barra del navegador, en el móvil, del mismo color que la cabecera. */
+function colorNavegador(color) {
+  document.querySelector('meta[name="theme-color"]').content = color;
 }
 const estiloClub = (nombre) => {
   const { base, acento } = colorClub(nombre);
@@ -184,7 +201,7 @@ function renderSidebar(jugador, opts = {}) {
   const el = $ficha();
   if (!jugador) {
     el.classList.add("oculto");
-    el.innerHTML = "";
+    el.replaceChildren();
     inicioTemporada = null;
     marcoFijo(false);
     return;
@@ -282,7 +299,7 @@ function renderTrayectoria(jugador) {
   const el = $trayectoria();
   if (!jugador) {
     el.classList.add("oculto");
-    el.innerHTML = "";
+    el.replaceChildren();
     return;
   }
   el.classList.remove("oculto");
@@ -368,7 +385,7 @@ function renderInicio({ partida }, cb) {
       ${escudoClub(j.club.nombre, 46)}
       <span class="portada-seguir-txt">
         <b>${j.retirado ? "Ver el balance de" : "Continuar con"} ${escapar(j.nombre)}</b>
-        <span>${j.edad} años · ${escapar(j.club.nombre)} · OVR&nbsp;${calcularOverall(j)}</span>
+        <span>${j.edad} años · ${escapar(j.club.nombre)} · Valoración&nbsp;${calcularOverall(j)}</span>
       </span>
     </button>
     <button class="portada-otra" id="btn-nueva">Nueva carrera</button>`
@@ -379,7 +396,7 @@ function renderInicio({ partida }, cb) {
       <canvas class="portada-fondo" aria-hidden="true"></canvas>
       <h1 class="portada-titulo" aria-label="Carrera de Voleibol">
         <span class="portada-previa" aria-hidden="true">Carrera de</span>
-        <span class="portada-palabra" aria-hidden="true">${[..."VOLEIBOL"].map((l) => `<span>${l}</span>`).join("")}</span>
+        <span class="portada-palabra" aria-hidden="true">${["VOLEI", "BOL"].map((trozo) => `<span>${[...trozo].map((l) => `<b>${l}</b>`).join("")}</span>`).join("")}</span>
       </h1>
       <canvas class="portada-escena" aria-hidden="true"></canvas>
       <div class="portada-red" aria-hidden="true"></div>
@@ -394,6 +411,7 @@ function renderInicio({ partida }, cb) {
     </div>
   `);
   document.body.classList.add("en-portada");
+  colorNavegador("#070a10");
   iniciarPortada(document.querySelector(".portada"));
   document.getElementById("btn-nueva").onclick = cb.onNueva;
   if (j) document.getElementById("btn-continuar").onclick = cb.onContinuar;
@@ -589,7 +607,7 @@ function renderCreacion(cb) {
 
     const refrescar = () => { vestir(); refrescarAccion(); };
     nombre.oninput = () => { datos.nombre = nombre.value; refrescar(); };
-    nombre.onkeydown = (e) => { if (e.key === "Enter") nombre.blur(); };
+    nombre.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) nombre.blur(); };
 
     const ponerDorsal = (n) => { datos.dorsal = String(n); dorsal.value = datos.dorsal; refrescar(); };
     dorsal.onfocus = () => dorsal.select();
@@ -953,10 +971,13 @@ function renderPartido(jugador, partido, cb) {
     <div class="panel-juego panel-partido">
       <div class="partido-cab">
         <h2 ${titular(partido.titulo, 99)}>${escapar(partido.titulo)}</h2>
-        <p class="marcador" aria-label="Marcador"><b>0</b><b>0</b></p>
+        <p class="marcador" aria-label="Marcador"><b style="${estiloClub(jugador.club.nombre)}">0</b><b style="${estiloClub(partido.contrario)}">0</b></p>
       </div>
       <div class="partido-pista">
         <div class="partido-previa">
+          <div class="cara-a-cara" aria-hidden="true">${[jugador.club.nombre, partido.contrario].map((c) => `
+            <p style="${estiloClub(c)}">${escudoClub(c, 200)}<b>${escapar(c)}</b></p>`).join("")}
+          </div>
           <p class="partido-premio">${escapar(partido.premio)}</p>
           <p class="nota">${escapar(duelo)} Al mejor de tres jugadas: cada zona de la pista muestra tu probabilidad de acertar, y cambia en directo.</p>
         </div>
@@ -985,8 +1006,11 @@ function renderPartido(jugador, partido, cb) {
     const jugada = cb.onJugada();
     const lectura = jugada.modo === "lectura";
     pista.innerHTML = `
-      <div class="zonas filas-${jugada.filas}${lectura ? " propia" : ""}">
+      <div class="cancha${lectura ? " propia" : ""}">
+        <div class="zonas filas-${jugada.filas}">
         ${Array.from({ length: jugada.zonas }, (_, i) => `<button type="button" class="zona" data-zona="${i}">${jugada.etiquetas ? `<small>${jugada.etiquetas[i]}</small>` : ""}<b></b></button>`).join("")}
+        </div>
+        <span class="cancha-red" aria-hidden="true"></span>
       </div>
       <span class="partido-balon" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#ico-balon"/></svg></span>`;
     pie.innerHTML = `<p class="orden"><b>${jugada.orden}</b><span>${jugada.ayuda}</span></p><span class="crono"><i></i></span>`;
@@ -1298,91 +1322,77 @@ document.addEventListener("keydown", (ev) => {
 /* El modal vive fuera de #pantalla (ver index.html), así que se puede abrir
    desde cualquier momento de la partida sin tocar el estado del juego. */
 function tarjetaLogro(logro, info) {
-  const conseguido = Boolean(info);
+  if (!info) return `<li class="logro-card bloqueado">${ico("candado")}<b class="logro-nombre">${escapar(logro.nombre)}</b></li>`;
   return `
-    <div class="logro-card ${conseguido ? "conseguido" : "bloqueado"}">
-      <span class="logro-icono">${conseguido ? logro.icono : ico("candado")}</span>
+    <li class="logro-card conseguido">
+      <span class="logro-icono" aria-hidden="true">${logro.icono}</span>
       <span class="logro-texto">
-        <span class="logro-nombre">${escapar(logro.nombre)}</span>
-        <span class="logro-desc">${conseguido ? escapar(logro.descripcion) : "???"}</span>
-        ${conseguido ? `<span class="logro-meta">Conseguido a los ${info.edad} años</span>` : ""}
+        <b class="logro-nombre">${escapar(logro.nombre)}</b>
+        <span>${escapar(logro.descripcion)}</span>
+        <span class="logro-meta">A los ${info.edad} años</span>
       </span>
-    </div>`;
+    </li>`;
 }
 
+/* Cada categoría enseña primero lo ganado, a lo grande, y debajo lo que falta. */
 function renderLogros() {
   const desbloqueados = cargarDesbloqueados();
-  const categorias = [];
-  for (const l of LOGROS) if (!categorias.includes(l.categoria)) categorias.push(l.categoria);
-
-  const bloques = categorias.map((cat) => {
-    const items = LOGROS.filter((l) => l.categoria === cat)
-      .map((l) => tarjetaLogro(l, desbloqueados[l.id])).join("");
-    return `<div class="logros-categoria"><h3>${escapar(cat)}</h3><div class="logros-grid">${items}</div></div>`;
+  const bloques = [...new Set(LOGROS.map((l) => l.categoria))].map((cat) => {
+    const suyos = LOGROS.filter((l) => l.categoria === cat);
+    const ganados = suyos.filter((l) => desbloqueados[l.id]);
+    const porGanar = suyos.filter((l) => !desbloqueados[l.id]);
+    return `
+      <section class="logros-categoria">
+        <h3>${escapar(cat)} <span>${ganados.length} de ${suyos.length}</span></h3>
+        <ul class="logros-grid">${[...ganados, ...porGanar].map((l) => tarjetaLogro(l, desbloqueados[l.id])).join("")}</ul>
+      </section>`;
   }).join("");
 
-  const conseguidos = Object.keys(desbloqueados).length;
-  const total = LOGROS.length;
-
+  const conseguidos = LOGROS.filter((l) => desbloqueados[l.id]).length;
   document.getElementById("logros-contenido").innerHTML = `
-    <div class="logros-progreso">
-      <div class="logros-progreso-pista"><div class="logros-progreso-relleno" style="width:${Math.round((conseguidos / total) * 100)}%"></div></div>
-      <span>${conseguidos} / ${total} conseguidos</span>
-    </div>
-    ${bloques}
-  `;
+    <p class="logros-progreso"><b>${conseguidos}</b><span>de ${LOGROS.length} conseguidos</span></p>
+    <p class="logros-tramos" aria-hidden="true">${LOGROS.map((_, i) => `<i${i < conseguidos ? ' class="lleno"' : ""}></i>`).join("")}</p>
+    ${bloques}`;
 }
 
-function abrirLogros() {
-  renderLogros();
-  document.getElementById("modal-logros").classList.remove("oculto");
-  document.body.classList.add("modal-abierto");
+/* Menú y logros son <dialog> nativos: el navegador pone el foco, lo devuelve
+   al cerrar, atiende a Escape y deja inerte lo de detrás. */
+const hayModal = () => Boolean(document.querySelector("dialog[open]"));
+
+function prepararDialogo(id) {
+  const dialogo = document.getElementById(id);
+  // El contenido ocupa todo el panel: pulsar «en el diálogo» es pulsar fuera.
+  dialogo.addEventListener("click", (e) => { if (e.target === dialogo) dialogo.close(); });
+  dialogo.querySelectorAll("[data-cerrar]").forEach((b) => { b.onclick = () => dialogo.close(); });
+  return dialogo;
 }
 
-const hayModal = () => document.body.classList.contains("modal-abierto");
+/* Engancha los controles una sola vez, al arrancar la aplicación. */
+function inicializarLogrosUI() {
+  const dialogo = prepararDialogo("modal-logros");
+  document.getElementById("btn-logros").onclick = () => {
+    renderLogros();
+    dialogo.showModal();
+    dialogo.querySelector(".modal-logros-cuerpo").scrollTop = 0;
+  };
+}
 
 /* ================= MENÚ DE LA PARTIDA ================= */
 function inicializarMenuUI(cb) {
-  const modal = document.getElementById("modal-menu");
-  const boton = document.getElementById("btn-menu");
-  const abierto = (si) => {
-    modal.classList.toggle("oculto", !si);
-    document.body.classList.toggle("modal-abierto", si);
-  };
-  const cerrar = () => { abierto(false); boton.focus({ preventScroll: true }); };
-  boton.onclick = () => {
+  const dialogo = prepararDialogo("modal-menu");
+  document.getElementById("btn-menu").onclick = () => {
+    const jugador = cb.jugador();
+    document.getElementById("menu-quien").innerHTML = `
+      ${camisaPuesta(kitClub(jugador.club.nombre), jugador)}
+      <p><b>${escapar(jugador.club.nombre)}</b><span>${jugador.edad} años</span></p>`;
     document.getElementById("menu-aviso").textContent = cb.temporadaAMedias()
       ? "Tu carrera se guarda, pero esta temporada volverá a empezar."
       : "Tu carrera se guarda y sigues donde la dejas.";
-    abierto(true);
-    document.getElementById("menu-seguir").focus({ preventScroll: true });
+    dialogo.showModal();
   };
   document.getElementById("btn-marca").onclick = () => cb.onInicio();
-  document.getElementById("cerrar-menu").onclick = cerrar;
-  document.getElementById("menu-seguir").onclick = cerrar;
-  document.getElementById("menu-inicio").onclick = () => { abierto(false); cb.onInicio(); };
-  document.getElementById("menu-nueva").onclick = () => { abierto(false); cb.onNueva(); };
-  modal.addEventListener("click", (e) => { if (e.target === modal) cerrar(); });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !modal.classList.contains("oculto")) cerrar();
-  });
-}
-
-function cerrarLogros() {
-  document.getElementById("modal-logros").classList.add("oculto");
-  document.body.classList.remove("modal-abierto");
-}
-
-/* Engancha los controles del modal una sola vez, al arrancar la aplicación. */
-function inicializarLogrosUI() {
-  document.getElementById("btn-logros").onclick = abrirLogros;
-  document.getElementById("cerrar-logros").onclick = cerrarLogros;
-  document.getElementById("modal-logros").addEventListener("click", (e) => {
-    if (e.target.id === "modal-logros") cerrarLogros();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !document.getElementById("modal-logros").classList.contains("oculto")) cerrarLogros();
-  });
+  document.getElementById("menu-inicio").onclick = () => { dialogo.close(); cb.onInicio(); };
+  document.getElementById("menu-nueva").onclick = () => { dialogo.close(); cb.onNueva(); };
 }
 
 /* Aviso emergente al desbloquear un logro, apilado en la esquina. */

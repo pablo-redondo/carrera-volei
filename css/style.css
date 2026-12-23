@@ -37,6 +37,8 @@ body {
 button { font-family: var(--fuente-display); font-weight: 700; color: inherit; cursor: pointer; border-radius: 0; }
 h2, h3, p, dl, dd, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
+/* Todo botón responde al dedo, no solo al ratón. */
+button:not(:disabled, .columna-attr):active { scale: .975; }
 :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
 .svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 /* Iconos de trazo: heredan el color y se alinean con el texto. */
@@ -64,44 +66,74 @@ ul, ol { list-style: none; }
 
 /* ============================ LOGROS ============================ */
 .modal-logros {
-  position: fixed; inset: 0; z-index: 80;
-  display: flex; justify-content: flex-end;
-  /* Sin backdrop-filter: desenfocar a pantalla completa hundía los fps. */
-  background: rgba(5, 7, 11, .72);
-}
-body.modal-abierto { overflow: hidden; }
-.modal-logros-caja {
-  width: min(100%, 720px); height: 100%;
-  display: flex; flex-direction: column;
+  width: min(100%, 720px); max-width: none; height: 100dvh; max-height: none;
+  margin: 0 0 0 auto; padding: 0; border: 0;
   color: var(--noche); background: #ffc23d;
-  animation: entra-lado .35s var(--ease) both;
+  overflow: hidden; overscroll-behavior: contain;
+  /* Entra y sale por la derecha. Donde el navegador no sepa animar la salida
+     (allow-discrete) simplemente se cierra. */
+  translate: 100%;
+  transition: translate .38s var(--ease), overlay .38s allow-discrete, display .38s allow-discrete;
 }
-@keyframes entra-lado { from { transform: translateX(60px); } }
+.modal-logros[open] { translate: 0; }
+/* Sin backdrop-filter: desenfocar a pantalla completa hundía los fps. */
+.modal-logros::backdrop {
+  background: rgba(5, 7, 11, .72); opacity: 0; overflow: hidden; overscroll-behavior: contain;
+  transition: opacity .38s, overlay .38s allow-discrete, display .38s allow-discrete;
+}
+.modal-logros[open]::backdrop { opacity: 1; }
+@starting-style {
+  .modal-logros[open] { translate: 100%; }
+  .modal-logros[open]::backdrop { opacity: 0; }
+}
+.modal-logros-caja { height: 100%; display: flex; flex-direction: column; }
 .modal-logros :focus-visible { outline-color: var(--noche); }
-.modal-logros-cabecera { display: flex; align-items: flex-start; justify-content: space-between; padding: 20px clamp(16px, 4vw, 34px) 8px; }
-.modal-logros-cabecera h2 { font-family: var(--fuente-display); font-size: clamp(3.6rem, 13vw, 6.4rem); line-height: .86; text-transform: uppercase; }
+.modal-logros-cabecera { flex: none; display: flex; align-items: flex-start; justify-content: space-between; padding: 20px clamp(16px, 4vw, 34px) 8px; }
+.modal-logros-cabecera h2 { font-family: var(--fuente-display); font-size: clamp(3.6rem, min(13vw, 14dvh), 6.4rem); line-height: .86; text-transform: uppercase; }
 .cerrar-logros { width: 46px; height: 46px; padding: 0; background: none; border: 0; font-size: 1.7rem; line-height: 1; }
 .cerrar-logros:hover { background: rgba(12, 17, 23, .12); }
-.modal-logros-cuerpo { flex: 1; overflow-y: auto; padding: 0 clamp(16px, 4vw, 34px) calc(28px + env(safe-area-inset-bottom)); }
-.logros-progreso > span { font-weight: 600; }
-.logros-progreso-pista { height: 14px; margin-bottom: 8px; background: rgba(12, 17, 23, .16); }
-.logros-progreso-relleno { height: 100%; background: var(--noche); }
-.logros-categoria h3 { margin: 30px 0 4px; font-family: var(--fuente-display); font-size: 1.7rem; line-height: 1; }
-.logros-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); column-gap: 28px; }
-.logro-card { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 2px solid rgba(12, 17, 23, .22); }
-.logro-card.bloqueado { opacity: .62; }
-.logro-icono { width: 30px; flex-shrink: 0; font-size: 1.5rem; line-height: 1.1; text-align: center; }
-.logro-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: .88rem; line-height: 1.38; }
-.logro-nombre { font-family: var(--fuente-display); font-weight: 700; font-size: 1.22rem; line-height: 1.1; }
+.modal-logros-cuerpo { flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--noche) transparent; padding: 0 clamp(16px, 4vw, 34px) calc(28px + env(safe-area-inset-bottom)); }
+.modal-logros-cuerpo:focus-visible { outline-offset: -3px; }
+.logros-progreso { margin-top: 12px; display: flex; align-items: baseline; gap: .5em; font-family: var(--fuente-display); font-weight: 700; font-size: 1.7rem; line-height: 1; }
+.logros-progreso b { font-size: 4.6rem; line-height: .8; }
+/* Un tramo por logro: se ve de un vistazo lo que llevas y lo que queda. */
+.logros-tramos { display: flex; gap: 3px; margin-top: 14px; }
+.logros-tramos i { flex: 1; height: 16px; background: rgba(12, 17, 23, .18); }
+.logros-tramos .lleno { background: var(--noche); }
+.logros-categoria h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 34px 0 10px; padding-bottom: 6px; border-bottom: 4px solid var(--noche); font-family: var(--fuente-display); font-size: 1.9rem; line-height: 1; }
+.logros-categoria h3 span { font-size: 1.2rem; }
+.logros-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 6px; }
+@media (max-width: 640px) {
+  .logros-grid { grid-template-columns: 1fr 1fr; }
+  .logro-card.conseguido { grid-column: 1 / -1; }
+  .bloqueado .logro-nombre { font-size: 1.1rem; }
+}
+.logro-card { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px 14px; }
+.logro-card.conseguido { color: var(--crema); background: var(--noche); }
+.logro-card.bloqueado { box-shadow: inset 0 0 0 2px rgba(12, 17, 23, .3); }
+.logro-card.bloqueado .ico { width: 1.3rem; height: 1.3rem; }
+.logro-icono { width: 44px; flex-shrink: 0; font-size: 2.1rem; line-height: 1; text-align: center; }
+.logro-texto { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: .9rem; line-height: 1.35; }
+.logro-nombre { font-family: var(--fuente-display); font-weight: 700; font-size: 1.25rem; line-height: 1.1; }
+.conseguido .logro-nombre, .logro-meta { color: #ffc23d; }
 .logro-meta { font-weight: 600; }
 
-/* Menú de la partida: el mismo panel lateral, con las opciones a lo grande. */
+/* Menú de la partida: tu camiseta sobre el color del club y, debajo, las
+   opciones a lo grande. */
 body:not(.marco-fijo) .btn-menu { display: none; }
-.modal-menu { z-index: 95; } /* por encima de los avisos de logro */
-.modal-menu .modal-logros-caja { width: min(100%, 560px); background: var(--crema); overflow-y: auto; }
-.menu-opciones { margin-top: auto; padding-bottom: env(safe-area-inset-bottom); }
-.menu-opciones button { display: block; width: 100%; padding: clamp(12px, 3.4vh, 28px) clamp(16px, 4vw, 34px); color: inherit; background: none; border: 0; border-top: 3px solid var(--noche); text-align: left; }
-.menu-opciones b { display: block; font-family: var(--fuente-display); font-weight: 700; font-size: clamp(1.7rem, 6vh, 2.8rem); line-height: 1; }
+.modal-menu { width: min(100%, 560px); color: var(--tinta); background: var(--fondo); }
+.modal-menu .modal-logros-caja { overflow-y: auto; }
+.modal-menu .modal-logros-cabecera { position: relative; z-index: 1; }
+.modal-menu .modal-logros-cabecera :focus-visible { outline-color: var(--tinta); }
+.menu-quien { flex: 1 1 0; min-height: 0; container: quien / size; position: relative; overflow: hidden; margin-top: -30px; }
+.menu-quien .camisa { position: absolute; bottom: -4cqh; right: 2cqw; width: min(78cqw, 100cqh); }
+.menu-quien p { position: absolute; left: clamp(16px, 4vw, 34px); bottom: 18px; width: 30cqw; font-size: 1rem; font-weight: 500; }
+.menu-quien p b { display: block; margin-bottom: .3em; font-family: var(--fuente-display); font-size: 1.6rem; line-height: 1; text-wrap: balance; }
+@container quien (max-height: 80px) { .menu-quien > * { display: none; } }
+.menu-opciones { flex: none; padding-bottom: env(safe-area-inset-bottom); color: var(--noche); background: var(--crema); }
+.menu-opciones button { display: block; width: 100%; padding: clamp(10px, 2.6dvh, 24px) clamp(16px, 4vw, 34px); color: inherit; background: none; border: 0; text-align: left; }
+.menu-opciones button + button { border-top: 3px solid var(--noche); }
+.menu-opciones b { display: block; font-family: var(--fuente-display); font-weight: 700; font-size: clamp(1.6rem, 5.4dvh, 2.6rem); line-height: 1; }
 .menu-opciones span { display: block; margin-top: .4em; font-family: var(--fuente); font-size: 1rem; font-weight: 500; line-height: 1.35; }
 .menu-opciones button:hover, .menu-opciones button:focus-visible { color: var(--crema); background: var(--noche); outline: none; }
 
@@ -114,7 +146,10 @@ body:not(.marco-fijo) .btn-menu { display: none; }
   color: var(--noche); background: #ffc23d;
   transform: translateY(105%); transition: transform .4s var(--ease);
 }
-.logro-toast.visible { transform: none; }
+/* Celebrando, el botón va al pie: los avisos bajan desde arriba. */
+body:has(> .celebracion) .logros-toast-cont { bottom: auto; top: 0; align-items: flex-start; }
+body:has(> .celebracion) .logro-toast { transform: translateY(-105%); }
+.logros-toast-cont .logro-toast.visible { transform: none; }
 .logro-toast-icono { font-size: 1.6rem; line-height: 1; }
 .logro-toast-texto { display: flex; flex-direction: column; font-family: var(--fuente-display); font-weight: 700; font-size: 1.25rem; line-height: 1.1; }
 .logro-toast-texto b { font-family: var(--fuente); font-size: .76rem; font-weight: 550; }
@@ -153,7 +188,8 @@ body.en-portada { --fondo: var(--noche); --tinta: var(--crema); }
 }
 .portada-previa { flex: none; font-size: calc(var(--letra) * .235); line-height: 1; margin-bottom: .42em; }
 .portada-palabra { flex: none; display: flex; font-size: var(--letra); line-height: .72; letter-spacing: -.005em; }
-.portada-palabra span { display: block; transform-origin: 50% 100%; will-change: transform; }
+.portada-palabra span { display: flex; }
+.portada-palabra b { display: block; font-weight: inherit; transform-origin: 50% 100%; will-change: transform; }
 .portada-red { flex: none; width: 100%; height: clamp(84px, 20dvh, 210px); }
 .portada-pista {
   flex: none;
@@ -193,7 +229,7 @@ body.en-portada { --fondo: var(--noche); --tinta: var(--crema); }
 .portada-pie {
   flex: none; margin: 0;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  font-size: .76rem; text-align: center; color: #c5dfe3;
+  font-size: .82rem; text-align: center; color: #c5dfe3;
 }
 @media (max-width: 560px) {
   .portada-pista { grid-template-columns: minmax(0, 1fr); padding-top: 26px; }
@@ -209,7 +245,7 @@ body.en-portada { --fondo: var(--noche); --tinta: var(--crema); }
   .portada-pista { gap: 14px; padding-block: 18px 14px; }
   .portada-pista-juego { display: none; }
   .portada-texto p { font-size: 1rem; }
-  .portada-pie { padding-block: 7px; font-size: .68rem; }
+  .portada-pie { padding-block: 7px; }
   .portada-acciones .portada-seguir { padding-block: 9px; }
 }
 /* Móvil tumbado: menos red y menos aire. */
@@ -224,6 +260,18 @@ body.en-portada { --fondo: var(--noche); --tinta: var(--crema); }
   .portada-texto p { font-size: .98rem; }
   .portada-acciones .portada-empezar { padding: 14px 24px; font-size: 1.5rem; }
 }
+/* En vertical la palabra se parte por la sílaba y llena el cielo que dejen
+   la red y los botones (con partida guardada hay uno más). */
+@media (max-aspect-ratio: 4/5) {
+  .portada { height: 100dvh; }
+  .portada-titulo { flex: 1 1 0; min-height: 0; width: 100%; padding: 0; align-items: center; container-type: size; }
+  .portada-titulo > * { --letra: min(40vw, 39cqh); }
+  .portada-previa { width: calc(var(--letra) * 2.06); }
+  .portada-palabra { flex-direction: column; gap: calc(var(--letra) * .09); }
+  .portada-palabra span:last-child { font-size: 1.5em; }
+}
+/* Quien vuelve ya sabe de qué va: en móviles bajitos manda el título. */
+@media (max-aspect-ratio: 4/5) and (max-height: 700px) { .portada-pista:has(.portada-seguir) .portada-texto { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .portada { cursor: default; }
   .portada-pista-juego { display: none; }
@@ -514,10 +562,12 @@ body.marco-fijo .contenido {
 }
 body.marco-fijo .columna-juego { display: contents; }
 .ficha { grid-area: ficha; min-height: 0; }
-body.marco-fijo .pantalla { grid-area: pantalla; min-height: 0; padding-top: var(--cab); container: panel / size; }
+body.marco-fijo .pantalla { position: relative; grid-area: pantalla; min-height: 0; padding-top: var(--cab); container: panel / size; }
 body.marco-fijo .ficha:not(.oculto) + .pantalla { --fondo: var(--crema); --tinta: var(--tono); color: var(--tinta); background: var(--fondo); }
 body.marco-fijo .ficha.oculto + .pantalla { grid-column: 1 / -1; }
 .trayectoria { grid-area: tray; min-width: 0; }
+/* Cortina entre pantallas (la mueve correrCortina, en ui.js). */
+body.marco-fijo .pantalla::after { content: ""; position: absolute; z-index: 4; inset: 0; background: var(--tono); transform: scaleX(0); transform-origin: right; pointer-events: none; }
 
 .titular {
   --tope: 17cqh;
@@ -670,15 +720,32 @@ body.marco-fijo .ficha.oculto + .pantalla { grid-column: 1 / -1; }
 .partido-cab { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .partido-cab .titular { --col: 68cqw; --tope: 12cqh; }
 .marcador { flex: none; display: flex; gap: 4px; font-family: var(--fuente-display); font-weight: 800; font-size: min(14cqh, 13cqw); line-height: 1; font-variant-numeric: tabular-nums; }
-.marcador b { min-width: 1em; padding: .02em .1em .08em; text-align: center; color: var(--noche); background: var(--crema); }
+.marcador b { min-width: 1em; padding: .02em .1em .08em; text-align: center; color: var(--noche); background: var(--crema); border-bottom: .12em solid var(--club); }
 .marcador b:last-child { color: var(--crema); background: var(--noche); }
 .partido-pista { position: relative; flex: 1 1 0; min-height: 150px; display: grid; }
-.partido-previa { align-self: center; }
-.partido-premio { max-width: 16em; font-family: var(--fuente-display); font-weight: 700; font-size: min(11cqh, 8.4cqw); line-height: 1; text-wrap: balance; }
-.partido-previa .nota { margin-top: 1em; max-width: 50ch; }
-/* Arriba la cinta de la red; al recibir y defender, el campo es el tuyo. */
-.zonas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 4px; padding: 4px; background: var(--crema); border-bottom: 12px solid var(--crema); box-shadow: 0 6px 0 var(--noche); }
-.zonas.propia { border: 0; border-top: 12px solid var(--crema); box-shadow: 0 -6px 0 var(--noche); }
+.partido-previa { display: flex; flex-direction: column; gap: 3cqh; min-height: min-content; }
+/* Cartel del partido: medio campo para cada club, con su color. */
+.cara-a-cara { flex: 1 1 0; min-height: 96px; container: caras / size; display: grid; grid-template-columns: 1fr 1fr; margin-inline: calc(-1 * var(--aire)); }
+.cara-a-cara p { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5cqh; padding: 5cqh 3cqw; color: var(--club-tinta); background: var(--club); }
+.cara-a-cara p + p { border-left: 10px solid var(--crema); }
+.cara-a-cara .escudo { width: auto; height: min(60cqh, 34cqw); }
+.cara-a-cara b { font-family: var(--fuente-display); font-weight: 700; font-size: clamp(1.1rem, min(13cqh, 5.4cqw), 3rem); line-height: 1; min-height: 2em; text-align: center; text-wrap: balance; }
+.partido-premio { max-width: 16em; font-family: var(--fuente-display); font-weight: 700; font-size: min(8.4cqh, 8.4cqw); line-height: 1; text-wrap: balance; }
+.partido-previa .nota { margin-top: -1.6cqh; max-width: 62ch; }
+/* La pista en perspectiva y la red delante; al recibir y defender el campo
+   es el tuyo, así que la red queda al fondo. */
+.cancha { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) clamp(26px, 9cqh, 64px); perspective: 130cqh; perspective-origin: 50% 0; }
+.zonas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 5px; margin-inline: 3%; padding: 6px; background: var(--crema); transform: rotateX(22deg); transform-origin: bottom; }
+.cancha-red {
+  position: relative; pointer-events: none;
+  background: linear-gradient(var(--crema) 0 20%, transparent 20%), repeating-linear-gradient(90deg, rgba(251, 246, 236, .5) 0 2px, transparent 2px 11px), repeating-linear-gradient(rgba(251, 246, 236, .5) 0 2px, transparent 2px 11px);
+  border-bottom: 3px solid var(--crema);
+}
+/* Varillas */
+.cancha-red::before { content: ""; position: absolute; inset: -34px 3% 0; border: solid transparent; border-width: 0 6px; border-image: repeating-linear-gradient(#e0332b 0 12px, var(--crema) 12px 24px) 6; }
+.propia { grid-template-rows: clamp(26px, 9cqh, 64px) minmax(0, 1fr); }
+.propia .cancha-red { grid-row: 1; margin-inline: 8%; }
+.propia .zonas { grid-row: 2; }
 .zona { position: relative; min-width: 0; padding: 0; overflow: hidden; color: #1d0a02; background: #f47a2a; border: 0; touch-action: manipulation; }
 .zona::before { content: ""; position: absolute; inset: 0; background: #ffd23e; transform: scaleY(var(--p, 0)); transform-origin: bottom; transition: transform .1s linear; }
 .zona b, .zona small { position: relative; display: block; }
@@ -750,9 +817,10 @@ body.marco-fijo .ficha.oculto + .pantalla { grid-column: 1 / -1; }
 .desenlace-txt { transition: opacity .2s; }
 .en-juego .desenlace-txt { opacity: 0; }
 .desenlace-texto { margin-top: .7em; max-width: 46ch; font-size: clamp(1.02rem, 3.3cqh, 1.4rem); font-weight: 500; line-height: 1.4; text-wrap: pretty; }
-.efectos { display: flex; flex-wrap: wrap; gap: .3em 1.3em; margin-top: 1em; font-family: var(--fuente-display); font-weight: 700; font-size: clamp(1.3rem, 5cqh, 2.4rem); line-height: 1.1; }
-.efectos .mal::before { content: "▼ "; font-size: .6em; vertical-align: .16em; }
-.efectos .bien::before { content: "▲ "; font-size: .6em; vertical-align: .16em; }
+/* Cada cambio, como una cifra de marcador. */
+.efectos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.2rem, 21cqw)), 1fr)); gap: 1.6cqh clamp(14px, 3cqw, 40px); margin-top: 3cqh; font-family: var(--fuente-display); font-weight: 700; font-size: clamp(1.1rem, 3.8cqh, 1.7rem); line-height: 1.1; }
+.efectos li { padding-top: .35em; border-top: 4px solid currentColor; }
+.efectos b { display: block; font-size: min(3.1em, 14cqw); line-height: .95; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cinta { position: relative; flex: 1 1 0; min-height: 90px; display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 6px; }
 .cinta-campo { padding: .5em .7em .55em; background: #f47a2a; color: #2a0e02; font-family: var(--fuente-display); font-weight: 700; font-size: clamp(1rem, 3.4cqh, 1.5rem); line-height: 1; }
 .cinta-campo:nth-child(2) { text-align: right; }
@@ -848,6 +916,8 @@ body.marco-fijo .ficha.oculto + .pantalla { grid-column: 1 / -1; }
 .retiro-clubes li { break-inside: avoid; }
 .retiro-clubes li span { display: block; min-width: 0; white-space: nowrap; text-overflow: ellipsis; }
 .panel-retiro .accion { grid-area: accion; }
+/* Los hilos de la percha cuelgan justo por donde iría el nombre del juego. */
+body:has(.panel-retiro) .marca-texto { display: none; }
 
 /* ---- Vertical: la ficha se resume en una tira y todo va apilado ---- */
 @media (max-aspect-ratio: 1/1) {
@@ -913,11 +983,33 @@ body.marco-fijo .ficha.oculto + .pantalla { grid-column: 1 / -1; }
   .retiro-clubes ol { columns: 1; }
   .retiro-clubes .escudo { width: 18px; height: auto; }
   .panel-retiro .cifras { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.6cqh 10px; }
-  .panel-retiro .cifras dt { font-size: .78rem; line-height: 1.15; }
-  .retiro-listas { font-size: .8rem; }
-  .retiro-listas li { padding: 2px 0; }
+  .panel-retiro .cifras dt { font-size: clamp(.8rem, 2.1cqw, 1.1rem); line-height: 1.15; }
+  .retiro-listas { font-size: clamp(.8rem, 2cqw, 1.1rem); }
+  .retiro-listas li { padding: clamp(2px, .5cqh, 6px) 0; }
   .retiro-txt .nota { font-size: 1rem; }
   .panel-retiro .cifras dd { font-size: min(7cqh, 9.4cqw); }
+}
+/* Móvil bajito: una carrera con muchos clubes tiene que caber sin desplazar. */
+@media (max-aspect-ratio: 1/1) and (max-height: 640px) {
+  .panel-retiro { row-gap: 8px; }
+  .retiro-txt .nota { display: none; }
+  .retiro-listas li { padding: 0; }
+  .retiro-listas li span { -webkit-line-clamp: 1; }
+}
+/* Tableta en vertical: la cabecera y las letras pequeñas crecen con ella. */
+@media (max-aspect-ratio: 1/1) and (min-width: 700px) {
+  body.marco-fijo { --cab: 58px; }
+  .cabecera-temporada, .btn-logros { font-size: 1.4rem; }
+  .marca-balon { width: 36px; height: 36px; }
+  .ficha-tira { gap: 20px; padding-block: 10px 12px; }
+  .ficha-tira > b { font-size: 4.2rem; }
+  .ficha-tira strong { font-size: 1.9rem; }
+  .ficha-tira small, .accion small { font-size: 1.05rem; }
+  .ficha-tira .escudo { width: 56px; height: auto; }
+  .cifras dt, .bufanda-txt > span, .bufanda-sueldo span { font-size: 1.1rem; }
+  .retiro-clubes .escudo { width: 26px; }
+  .pais span { font-size: 1.15rem; }
+  .banderin small, .portada-pie { font-size: 1rem; }
 }
 /* Con poco alto (móvil tumbado) la ficha prescinde de lo secundario. */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
@@ -942,6 +1034,16 @@ body.marco-fijo .ficha.oculto + .pantalla { grid-column: 1 / -1; }
   .btn-cerrar-capa { padding-block: 8px; font-size: 1.15rem; }
   .panel-juego { gap: 8px; }
   .partido-pista { min-height: 110px; }
+  .partido-previa { gap: 7px; }
+  .partido-previa .nota { margin-top: 0; }
+  .cara-a-cara { min-height: 46px; }
+  .cara-a-cara p { flex-direction: row; gap: 10px; padding: 4px 10px; }
+  .cara-a-cara b { min-height: 0; text-align: left; }
+  .cara-a-cara .escudo { height: 34px; }
+  .cara-a-cara p + p { border-left-width: 6px; }
+  .efectos { margin-top: 8px; gap: 6px 16px; }
+  .efectos li { display: flex; align-items: baseline; gap: .4em; padding-top: 4px; border-top-width: 2px; }
+  .efectos b { font-size: 1.5em; }
   .apuesta-titulo { padding-block: .4em; }
   .panel-juego .columnas { --alto: 46cqh; }
   .titular { --tope: 14cqh; }
@@ -955,6 +1057,9 @@ body.marco-fijo .ficha.oculto + .pantalla { grid-column: 1 / -1; }
   .bufanda-txt > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .78rem; }
   .bufanda-sueldo span { display: none; }
   .nota-rival { display: none; }
+  .panel-retiro { grid-template-columns: minmax(0, 24fr) minmax(0, 76fr); --col: 70cqw; }
+  .panel-retiro .cifras { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+  .panel-retiro .cifras dd { font-size: 1.5rem; }
   .retiro-listas { font-size: .78rem; }
   .retiro-listas li { padding: 1px 0; }
   .retiro-listas .trofeo, .retiro-clubes .escudo { width: 18px; height: auto; }

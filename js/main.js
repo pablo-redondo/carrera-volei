@@ -279,6 +279,7 @@ function pantallaRetiro() {
 /* ---------------- arranque ---------------- */
 inicializarLogrosUI();
 inicializarMenuUI({
+  jugador: () => estado.jugador,
   temporadaAMedias: () => !estado.jugador.retirado && !temporadaJugada(estado.jugador),
   onInicio: pantallaInicio,
   onNueva: pantallaCreacion,
