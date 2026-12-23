@@ -51,7 +51,8 @@ ul, ol { list-style: none; }
 
 /* ============================ CABECERA ============================ */
 .cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.marca { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.marca { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 8px 16px 8px 0; color: inherit; background: none; border: 0; }
+.marca:hover .marca-texto { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
 .marca-balon { width: 27px; height: 27px; flex-shrink: 0; }
 .marca-texto { font-family: var(--fuente-display); font-size: 1.2rem; font-weight: 700; line-height: 1; white-space: nowrap; }
 .marca-texto b { font-weight: inherit; }
@@ -504,7 +505,7 @@ body.marco-fijo {
 body.marco-fijo .pie { display: none; }
 body.marco-fijo #app { height: 100dvh; }
 body.marco-fijo .cabecera { position: absolute; z-index: 5; inset: 0 0 auto; height: var(--cab); padding: 0 var(--aire) 0 var(--margen); pointer-events: none; }
-body.marco-fijo .cabecera-derecha { pointer-events: auto; }
+body.marco-fijo :is(.cabecera-derecha, .marca) { pointer-events: auto; }
 /* Sobre el papel, los rótulos de la derecha van con la tinta del club. */
 body.marco-fijo:has(.ficha:not(.oculto)):not(:has(.panel-desenlace, .panel-convocatoria, .panel-partido)) .cabecera-derecha { color: var(--tono); }
 body.marco-fijo .contenido {

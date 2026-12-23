@@ -43,7 +43,7 @@ The app is a single mutable state machine driven from `js/main.js`, with a stric
 
 `simularTemporada` never awards titles, promotions or relegations: it returns `decisivo` (`liga`, `copa`, `ascenso`, `permanencia` or null) and `cerrarDecisivo` applies the outcome of the match the user plays in `renderPartido`. A match is best of three plays; each court zone shows its live success chance from `probabilidadesJugada(jugada, t)`, and `jugarPunto` rolls exactly that number. Mode `hueco` is about timing; mode `lectura` (block, dig, reception) gets clearer with time but too late means not arriving. With reduced motion there is no clock.
 
-Saves happen at season start and after the season is played; `retomar()` resumes at the right step (never replays a season already in `historialTemporadas`). The header's Menú button (`inicializarMenuUI`) leaves a career; opening any modal pauses the play clock.
+Saves happen at season start and after the season is played; `retomar()` resumes at the right step (never replays a season already in `historialTemporadas`). The header's Menú button and the brand (`inicializarMenuUI`) leave a career; opening any modal pauses the play clock.
 
 `jugador.rival`, `eventosVistos`, `pendientes` and `decisivos` are optional in saves: `completarJugador` adds them on load, so they need no `VERSION_GUARDADO` bump. Follow that pattern for new optional fields.
 

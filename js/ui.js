@@ -1357,6 +1357,7 @@ function inicializarMenuUI(cb) {
     abierto(true);
     document.getElementById("menu-seguir").focus({ preventScroll: true });
   };
+  document.getElementById("btn-marca").onclick = () => cb.onInicio();
   document.getElementById("cerrar-menu").onclick = cerrar;
   document.getElementById("menu-seguir").onclick = cerrar;
   document.getElementById("menu-inicio").onclick = () => { abierto(false); cb.onInicio(); };
