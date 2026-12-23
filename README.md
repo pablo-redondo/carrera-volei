@@ -28,8 +28,11 @@ HTML, CSS y JavaScript, sin framework, sin dependencias y sin proceso de compila
 ```
 js/data.js, eventos.js   datos: clubes, ligas, puestos y eventos
 js/engine.js             reglas y simulación, sin tocar la página
+js/logros.js             los 33 logros, que se conservan entre carreras
 js/graficos.js           escudos, camisetas, banderas y trofeos en SVG
 js/ui.js                 pinta las pantallas y avisa de lo que eliges
+js/portada.js            la pista de la portada, donde puedes rematar
+js/celebracion.js        el confeti y las celebraciones
 js/main.js               orden de las pantallas y partida guardada
 ```
 
