@@ -152,7 +152,7 @@ function pantallaEventoPretemporada() {
 }
 
 /* A mitad de curso cada año es distinto: puede volver una decisión antigua,
-   pasar algo nuevo, tocar un cara a cara con tu rival... o nada. */
+   pasar algo nuevo, tocar un cara a cara con un rival... o nada. */
 function pantallaMitadTemporada() {
   const { jugador } = estado;
   const duelo = jugador.edad > 16 && Math.random() < 0.28;
@@ -170,13 +170,13 @@ function pantallaPartido(tipo, alTerminar) {
     onJugada: () => siguienteJugada(estado.jugador, partido),
     probabilidades: probabilidadesJugada,
     onElegir: (jugada, zona, t) => jugarPunto(partido, jugada, zona, t),
-    onFin: alTerminar,
+    onFin: (ganado) => alTerminar(ganado, partido),
   });
 }
 
 function pantallaDuelo() {
-  pantallaPartido("duelo", (ganado) => {
-    aplicarDuelo(estado.jugador, ganado);
+  pantallaPartido("duelo", (ganado, partido) => {
+    aplicarDuelo(estado.jugador, partido, ganado);
     pantallaSimularTemporada();
   });
 }
