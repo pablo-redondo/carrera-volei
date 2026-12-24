@@ -1,15 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- El balón del juego en plano y con costuras gruesas: se tiene que leer a 16 px -->
-  <clipPath id="b"><circle cx="50" cy="50" r="46"/></clipPath>
-  <g clip-path="url(#b)">
-    <path fill="#fbf6ec" d="M0 0h100v100H0z"/>
-    <path fill="#ff7a1f" d="M64 104C56 70 64 38 94 14h10v90z"/>
-    <path fill="#ffc23d" d="M52 0C27 24 16 60 29 100H0V0z"/>
-    <g fill="none" stroke="#0c1117" stroke-width="7">
-      <path d="M52 0C27 24 16 60 29 100"/>
-      <path d="M100 42C74 37 45 43 23 64"/>
-      <path d="M64 104C56 70 64 38 94 14"/>
-    </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Un balón con forma de escudo de club -->
+  <clipPath id="m"><rect width="64" height="64" rx="14"/></clipPath>
+  <g clip-path="url(#m)">
+    <path fill="#0c1117" d="M0 0h64v64H0z"/>
+    <defs><clipPath id="v"><path d="M32 4 57 11.5V31C57 46 47 55 32 61 17 55 7 46 7 31V11.5Z"/></clipPath></defs><g clip-path="url(#v)"><g transform="translate(32 31)"><path fill="#ff7a1f" d="M0 0C6 -8 8 -20 2 -40L15.63 -88.63L77.94 -45L83.45 33.71L33.64 21.73C13.32 16.93 3.93 9.2 0 0Z"/><path fill="#fbf6ec" d="M0 0C3.93 9.2 13.32 16.93 33.64 21.73L68.94 57.85L0 90L-70.92 55.41L-35.64 18.27C-21.32 3.07 -9.93 -1.2 0 0Z"/><path fill="#ffc23d" d="M0 0C-9.93 -1.2 -21.32 3.07 -35.64 18.27L-84.57 30.78L-77.94 -45L-12.53 -89.12L2 -40C8 -20 6 -8 0 0Z"/><g fill="none" stroke="#0c1117" stroke-width="3.6"><g transform="rotate(0)"><path d="M0 0C6-8 8-20 2-40"/><path d="M10.7 12.5C19 4 24-12 21-36"/></g><g transform="rotate(120)"><path d="M0 0C6-8 8-20 2-40"/><path d="M10.7 12.5C19 4 24-12 21-36"/></g><g transform="rotate(240)"><path d="M0 0C6-8 8-20 2-40"/><path d="M10.7 12.5C19 4 24-12 21-36"/></g></g></g></g>
   </g>
-  <circle cx="50" cy="50" r="46.5" fill="none" stroke="#0c1117" stroke-width="6"/>
 </svg>

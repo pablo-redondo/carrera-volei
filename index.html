@@ -58,6 +58,11 @@
         <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(9,13,19,.35)" stroke-width="2.5"/>
       </symbol>
 
+      <!-- La marca: un balón con forma de escudo de club. Es iconos/icono.svg sin el fondo -->
+      <symbol id="ico-marca" viewBox="6 3 52 59">
+        <clipPath id="corte-marca"><path d="M32 4 57 11.5V31C57 46 47 55 32 61 17 55 7 46 7 31V11.5Z"/></clipPath><g clip-path="url(#corte-marca)"><g transform="translate(32 31)"><path fill="#ff7a1f" d="M0 0C6 -8 8 -20 2 -40L15.63 -88.63L77.94 -45L83.45 33.71L33.64 21.73C13.32 16.93 3.93 9.2 0 0Z"/><path fill="#fbf6ec" d="M0 0C3.93 9.2 13.32 16.93 33.64 21.73L68.94 57.85L0 90L-70.92 55.41L-35.64 18.27C-21.32 3.07 -9.93 -1.2 0 0Z"/><path fill="#ffc23d" d="M0 0C-9.93 -1.2 -21.32 3.07 -35.64 18.27L-84.57 30.78L-77.94 -45L-12.53 -89.12L2 -40C8 -20 6 -8 0 0Z"/><g fill="none" stroke="#0c1117" stroke-width="3.6"><g transform="rotate(0)"><path d="M0 0C6-8 8-20 2-40"/><path d="M10.7 12.5C19 4 24-12 21-36"/></g><g transform="rotate(120)"><path d="M0 0C6-8 8-20 2-40"/><path d="M10.7 12.5C19 4 24-12 21-36"/></g><g transform="rotate(240)"><path d="M0 0C6-8 8-20 2-40"/><path d="M10.7 12.5C19 4 24-12 21-36"/></g></g></g></g>
+      </symbol>
+
       <!-- Silueta de jugador rematando -->
       <symbol id="ico-remate" viewBox="0 0 160 160">
         <g fill="currentColor">
@@ -224,7 +229,7 @@
 
     <header class="cabecera">
       <button type="button" id="btn-marca" class="marca" aria-label="Carrera de Voleibol: volver al inicio">
-        <svg class="marca-balon" viewBox="0 0 100 100" aria-hidden="true"><use href="#ico-balon"/></svg>
+        <svg class="marca-balon" viewBox="6 3 52 59" aria-hidden="true"><use href="#ico-marca"/></svg>
         <span class="marca-texto">Carrera de <b>Voleibol</b></span>
       </button>
       <div class="cabecera-derecha">
