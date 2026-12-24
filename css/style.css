@@ -723,6 +723,7 @@ body.marco-fijo .pantalla::after { content: ""; position: absolute; z-index: 4; 
 .marcador b { min-width: 1em; padding: .02em .1em .08em; text-align: center; color: var(--noche); background: var(--crema); border-bottom: .12em solid var(--club); }
 .marcador b:last-child { color: var(--crema); background: var(--noche); }
 .partido-pista { position: relative; flex: 1 1 0; min-height: 150px; display: grid; }
+.partido-pista:has(.partido-previa) { min-height: min-content; }
 .partido-previa { display: flex; flex-direction: column; gap: 3cqh; min-height: min-content; }
 /* Cartel del partido: medio campo para cada club, con su color. */
 .cara-a-cara { flex: 1 1 0; min-height: 96px; container: caras / size; display: grid; grid-template-columns: 1fr 1fr; margin-inline: calc(-1 * var(--aire)); }

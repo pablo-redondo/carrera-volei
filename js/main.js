@@ -152,7 +152,7 @@ function pantallaEventoPretemporada() {
 }
 
 /* A mitad de curso cada año es distinto: puede volver una decisión antigua,
-   pasar algo nuevo, tocar un cara a cara con un rival... o nada. */
+   pasar algo nuevo, tocar un cara a cara con otro equipo... o nada. */
 function pantallaMitadTemporada() {
   const { jugador } = estado;
   const duelo = jugador.edad > 16 && Math.random() < 0.28;

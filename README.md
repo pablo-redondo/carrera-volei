@@ -26,8 +26,7 @@ HTML, CSS y JavaScript, sin framework, sin dependencias y sin proceso de compila
 - 61 eventos, algunos con consecuencias que vuelven años después.
 - Partidos decisivos que juegas tú. Cada zona de la pista enseña su probabilidad de
   acierto, y es exactamente la que se usa para decidir el punto.
-- Cara a cara contra 24 rivales: aparecen caras nuevas y vuelven viejos conocidos, y el
-  juego recuerda cómo vais.
+- Cara a cara contra otros equipos de tu liga: el juego recuerda cómo vas con cada uno.
 - 33 logros que se conservan al empezar otra carrera.
 - La partida se guarda sola en el navegador.
 

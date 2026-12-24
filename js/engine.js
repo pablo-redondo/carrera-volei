@@ -2,7 +2,7 @@ import {
   ATRIBUTOS, POSICIONES, PAISES,
   EVENTOS_ECONOMICOS, TORNEOS,
 } from "./data.js";
-import { CONSECUENCIAS, PARTIDOS, JUGADAS, JUGADAS_PUESTO, RIVALES, TITULARES } from "./eventos.js";
+import { CONSECUENCIAS, PARTIDOS, JUGADAS, JUGADAS_PUESTO, TITULARES } from "./eventos.js";
 
 const EDAD_INICIAL = 16;
 const EDAD_RETIRO_OBLIGATORIO = 38;
@@ -78,14 +78,17 @@ function crearJugador({ nombre, dorsal, paisId, posicionId, reparto, clubNombre,
   });
 }
 
+const CLUBES = new Set(Object.values(PAISES).flatMap((p) => Object.values(p.ligas)).flatMap((l) => l.clubes.map((c) => c.nombre)));
+
 /* Memoria de la historia: los rivales, los eventos ya vividos y las decisiones
    que aún tienen que volver. Se añade también a las partidas guardadas antes
    de que existiera, para que se puedan seguir jugando. */
 function completarJugador(jugador) {
-  // `rivales`: todos los del cara a cara, el último al final. `rival`: con
-  // quien más te has cruzado (null hasta el primero); es el de los eventos.
-  jugador.rivales ||= jugador.rival?.v + jugador.rival?.d > 0 ? [jugador.rival] : [];
-  if (!jugador.rivales.length) jugador.rival = null;
+  // `rivales`: los equipos del cara a cara, el último al final. `rival`: con
+  // el que más te has cruzado (null hasta el primero); es el de los eventos.
+  // Antes eran personas con apellido: esas se descartan.
+  jugador.rivales = (jugador.rivales || []).filter((r) => CLUBES.has(r.nombre));
+  if (!jugador.rivales.some((r) => r.nombre === jugador.rival?.nombre)) jugador.rival = jugador.rivales.at(-1) || null;
   jugador.eventosVistos ||= [];
   jugador.pendientes ||= [];
   jugador.decisivos ||= { v: 0, d: 0 };
@@ -301,23 +304,17 @@ function cerrarDecisivo(jugador, resultado, ganado) {
    en pantalla es exactamente la que se sortea al elegir. */
 const SEGUNDOS_JUGADA = 6.5;
 
-/* Quién te toca en el cara a cara: alguien nuevo o un viejo conocido, pero
-   nunca la misma persona dos veces seguidas. */
-function elegirRival({ rivales }) {
-  const conocidos = rivales.slice(0, -1);
-  const nuevos = RIVALES.filter((n) => !rivales.some((r) => r.nombre === n));
-  if (nuevos.length && (!conocidos.length || Math.random() < 0.5)) return { nombre: pick(nuevos), v: 0, d: 0 };
-  return { ...pick(conocidos) };
-}
-
+/* Contra qué equipo de tu liga juegas. En el cara a cara nunca se repite el
+   último, y se recuerda cómo vais con cada uno. */
 function crearPartido(jugador, tipo) {
-  const datos = PARTIDOS[tipo];
+  const esDuelo = tipo === "duelo";
+  const ultimo = esDuelo ? jugador.rivales.at(-1)?.nombre : null;
   const liga = divisionLiga(jugador.club.paisId, jugador.club.division);
-  const contrario = pick(liga.clubes.filter((c) => c.nombre !== jugador.club.nombre));
-  const rival = tipo === "duelo" ? elegirRival(jugador) : null;
+  const contrario = pick(liga.clubes.filter((c) => c.nombre !== jugador.club.nombre && c.nombre !== ultimo)).nombre;
+  const rival = jugador.rivales.find((r) => r.nombre === contrario) || { nombre: contrario, v: 0, d: 0 };
   return {
-    tipo, ...datos, contrario: contrario.nombre, puntos: [0, 0], jugada: 0,
-    ...(rival && { titulo: `Contra ${rival.nombre}`, rival }),
+    tipo, ...PARTIDOS[tipo], contrario, puntos: [0, 0], jugada: 0,
+    ...(esDuelo && { rival: { ...rival } }),
   };
 }
 
@@ -370,10 +367,7 @@ function aplicarDuelo(jugador, { rival }, ganado) {
   jugador.rivales = [...jugador.rivales.filter((r) => r.nombre !== visto.nombre), visto];
   const cruces = (r) => r.v + r.d;
   const habitual = jugador.rivales.find((r) => r.nombre === jugador.rival?.nombre);
-  // Si hay una deuda pendiente con tu rival, no puede cobrársela otra persona.
-  const enDeuda = habitual && jugador.pendientes.some((p) => p.id === "rival_deuda");
-  jugador.rival = enDeuda ? habitual
-    : jugador.rivales.reduce((a, b) => (cruces(b) > cruces(a) ? b : a), habitual || visto);
+  jugador.rival = jugador.rivales.reduce((a, b) => (cruces(b) > cruces(a) ? b : a), habitual || visto);
   aplicarEfectoEvento(jugador, ganado ? { reputacion: 5, moral: 6 } : { moral: -4 });
 }
 
