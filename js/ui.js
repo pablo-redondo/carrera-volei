@@ -1290,7 +1290,7 @@ function renderRetiro(jugador, legado, cb) {
       <div class="retiro-txt">
         <p class="previa">Se retira el ${jugador.dorsal}</p>
         <h2 ${titular(legado.titulo).replace('class="', 'class="legado-titulo ')}>${escapar(legado.titulo)}</h2>
-        <p class="nota">${escapar(legado.descripcion)}${duelos ? `<span class="nota-rival"> Contra ${escapar(jugador.rival.nombre)}, tu rival de siempre: ${jugador.rival.v} ${jugador.rival.v === 1 ? "victoria" : "victorias"} y ${jugador.rival.d} ${jugador.rival.d === 1 ? "derrota" : "derrotas"}.</span>` : ""}</p>
+        <p class="nota">${escapar(legado.descripcion)}${duelos ? `<span class="nota-rival"> Contra ${escapar(jugador.rival.nombre)}, ${duelos > 1 ? "tu rival de siempre" : "una sola vez"}: ${jugador.rival.v} ${jugador.rival.v === 1 ? "victoria" : "victorias"} y ${jugador.rival.d} ${jugador.rival.d === 1 ? "derrota" : "derrotas"}.</span>` : ""}</p>
       </div>
       <dl class="cifras">${cifras.map((c) => cifra(...c)).join("")}</dl>
       <div class="retiro-listas">

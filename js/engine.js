@@ -78,11 +78,14 @@ function crearJugador({ nombre, dorsal, paisId, posicionId, reparto, clubNombre,
   });
 }
 
-/* Memoria de la historia: el rival, los eventos ya vividos y las decisiones
+/* Memoria de la historia: los rivales, los eventos ya vividos y las decisiones
    que aún tienen que volver. Se añade también a las partidas guardadas antes
    de que existiera, para que se puedan seguir jugando. */
 function completarJugador(jugador) {
-  jugador.rival ||= { nombre: pick(RIVALES), dorsal: randInt(1, 20), v: 0, d: 0 };
+  // `rivales`: todos los del cara a cara, el último al final. `rival`: con
+  // quien más te has cruzado (null hasta el primero); es el de los eventos.
+  jugador.rivales ||= jugador.rival?.v + jugador.rival?.d > 0 ? [jugador.rival] : [];
+  if (!jugador.rivales.length) jugador.rival = null;
   jugador.eventosVistos ||= [];
   jugador.pendientes ||= [];
   jugador.decisivos ||= { v: 0, d: 0 };
@@ -298,13 +301,23 @@ function cerrarDecisivo(jugador, resultado, ganado) {
    en pantalla es exactamente la que se sortea al elegir. */
 const SEGUNDOS_JUGADA = 6.5;
 
+/* Quién te toca en el cara a cara: alguien nuevo o un viejo conocido, pero
+   nunca la misma persona dos veces seguidas. */
+function elegirRival({ rivales }) {
+  const conocidos = rivales.slice(0, -1);
+  const nuevos = RIVALES.filter((n) => !rivales.some((r) => r.nombre === n));
+  if (nuevos.length && (!conocidos.length || Math.random() < 0.5)) return { nombre: pick(nuevos), v: 0, d: 0 };
+  return { ...pick(conocidos) };
+}
+
 function crearPartido(jugador, tipo) {
   const datos = PARTIDOS[tipo];
   const liga = divisionLiga(jugador.club.paisId, jugador.club.division);
   const contrario = pick(liga.clubes.filter((c) => c.nombre !== jugador.club.nombre));
+  const rival = tipo === "duelo" ? elegirRival(jugador) : null;
   return {
     tipo, ...datos, contrario: contrario.nombre, puntos: [0, 0], jugada: 0,
-    ...(tipo === "duelo" && { titulo: `Contra ${jugador.rival.nombre}`, rival: { ...jugador.rival } }),
+    ...(rival && { titulo: `Contra ${rival.nombre}`, rival }),
   };
 }
 
@@ -351,9 +364,16 @@ function jugarPunto(partido, jugada, zona, t) {
   return { acierto, fin, ganado: fin && partido.puntos[0] > partido.puntos[1] };
 }
 
-/* El cara a cara con el rival a mitad de temporada. */
-function aplicarDuelo(jugador, ganado) {
-  jugador.rival[ganado ? "v" : "d"]++;
+/* El cara a cara de mitad de temporada: se apunta y pasa al final de la lista. */
+function aplicarDuelo(jugador, { rival }, ganado) {
+  const visto = { ...rival, [ganado ? "v" : "d"]: rival[ganado ? "v" : "d"] + 1 };
+  jugador.rivales = [...jugador.rivales.filter((r) => r.nombre !== visto.nombre), visto];
+  const cruces = (r) => r.v + r.d;
+  const habitual = jugador.rivales.find((r) => r.nombre === jugador.rival?.nombre);
+  // Si hay una deuda pendiente con tu rival, no puede cobrársela otra persona.
+  const enDeuda = habitual && jugador.pendientes.some((p) => p.id === "rival_deuda");
+  jugador.rival = enDeuda ? habitual
+    : jugador.rivales.reduce((a, b) => (cruces(b) > cruces(a) ? b : a), habitual || visto);
   aplicarEfectoEvento(jugador, ganado ? { reputacion: 5, moral: 6 } : { moral: -4 });
 }
 

@@ -45,7 +45,9 @@ The app is a single mutable state machine driven from `js/main.js`, with a stric
 
 Saves happen at season start and after the season is played; `retomar()` resumes at the right step (never replays a season already in `historialTemporadas`). The header's Menú button and the brand (`inicializarMenuUI`) leave a career; opening any modal pauses the play clock.
 
-`jugador.rival`, `eventosVistos`, `pendientes` and `decisivos` are optional in saves: `completarJugador` adds them on load, so they need no `VERSION_GUARDADO` bump. Follow that pattern for new optional fields.
+A duel (`pantallaDuelo`) is against someone new or someone from `jugador.rivales` (last met at the end), never the same person twice running (`elegirRival`). `jugador.rival` is whoever you have met most, `null` before the first duel; events and the retirement screen talk about that one.
+
+`jugador.rivales`, `rival`, `eventosVistos`, `pendientes` and `decisivos` are optional in saves: `completarJugador` adds them on load, so they need no `VERSION_GUARDADO` bump. Follow that pattern for new optional fields.
 
 The match opens on a poster (`.cara-a-cara`, both crests on their club colours) and is played on `.cancha`: `.zonas` tilted with CSS perspective plus `.cancha-red`. The net is in front when attacking and at the back (`.propia`) in `lectura` plays. Ball positions come from `getBoundingClientRect`, so they follow the perspective.
 

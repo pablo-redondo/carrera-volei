@@ -368,7 +368,7 @@ const NUEVOS_TEMPORADA = [
       op("Guardártelo para la pista",
         bien(100, { ataque: 1, defensa: 1, moral: 1 }, "Pegas el recorte en la taquilla.")),
     ] },
-  { id: "rival_ayuda", titulo: "Tu rival", unaVez: true, si: (j) => j.rival && j.rival.v + j.rival.d >= 3,
+  { id: "rival_ayuda", titulo: "Tu rival", unaVez: true, si: (j) => j.rival && j.rival.v + j.rival.d >= 2,
     texto: (j) => `${j.rival.nombre} se queda en el suelo en pleno partido, con las manos en la rodilla. La jugada sigue.`,
     opciones: [
       op("Parar y pedir asistencia",
@@ -513,8 +513,8 @@ export const JUGADAS_PUESTO = {
   libero:    ["recepcion", "defensa", "defensa"],
 };
 
-/* Apellidos inventados para el rival: sin género ni jugadores reales. */
-export const RIVALES = ["Varga", "Lindqvist", "Okonkwo", "Marchetti", "Kowalczyk", "Takeda", "Ferreira", "Dragović", "Beaumont", "Arrieta", "Novák", "Salcedo"];
+/* Apellidos inventados para los rivales: sin género ni jugadores reales. */
+export const RIVALES = ["Varga", "Lindqvist", "Okonkwo", "Marchetti", "Kowalczyk", "Takeda", "Ferreira", "Dragović", "Beaumont", "Arrieta", "Novák", "Salcedo", "Haugen", "Moreau", "Petrov", "Santoro", "Aguirre", "Nakamura", "Yilmaz", "Costa", "Zielinski", "Bergström", "Keller", "Mbaye"];
 
 /* Titulares de prensa para el resumen: el primero que encaja, al azar. */
 export const TITULARES = [
