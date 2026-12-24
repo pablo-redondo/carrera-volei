@@ -54,7 +54,7 @@ const LOGROS = [
 
   // ---- Historia ----
   { id: "rival", categoria: "Historia", icono: "⚔️", nombre: "Cuentas pendientes",
-    descripcion: "Gana 5 cara a cara.",
+    descripcion: "Gana 5 cara a cara contra otros equipos.",
     condicion: (j) => (j.rivales || []).reduce((s, r) => s + r.v, 0) >= 5 },
   { id: "karma", categoria: "Historia", icono: "🔁", nombre: "Todo vuelve",
     descripcion: "Vive las consecuencias de 3 decisiones antiguas.",

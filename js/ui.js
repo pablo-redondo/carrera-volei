@@ -965,7 +965,7 @@ function renderResultadoEvento(resultado, cb) {
 function renderPartido(jugador, partido, cb) {
   const { rival } = partido;
   const duelo = rival
-    ? `${rival.v + rival.d ? `Lleváis ${rival.v}-${rival.d}` : "Primera vez que os cruzáis"}. Esta temporada juega en ${partido.contrario}.`
+    ? `${rival.v + rival.d ? `Contra ${partido.contrario} llevas ${rival.v} ${rival.v === 1 ? "victoria" : "victorias"} y ${rival.d} ${rival.d === 1 ? "derrota" : "derrotas"}` : `Primera vez que te cruzas con ${partido.contrario}`}.`
     : `Enfrente, ${partido.contrario}.`;
   pintarPantalla(`
     <div class="panel-juego panel-partido">

@@ -359,17 +359,17 @@ const NUEVOS_TEMPORADA = [
         bien(45, { fisico: 3, ataque: 2, defensa: 2, moral: 5 }, "Tres semanas brutales y vuelves al equipo titular."),
         mal(55, { riesgoLesion: 9, moral: -4 }, "El cuerpo contesta por ti.")),
     ] },
-  { id: "rival_prensa", titulo: "Rueda de prensa", si: (j) => j.rival && j.rival.v + j.rival.d >= 1,
-    texto: (j) => `«¿${j.nombre}? No me suena», ha dicho ${j.rival.nombre} en la radio. Os habéis cruzado ${j.rival.v + j.rival.d === 1 ? "una vez" : `${j.rival.v + j.rival.d} veces`}.`,
+  { id: "rival_prensa", titulo: "Rueda de prensa", si: (j) => j.rival && j.rival.nombre !== j.club.nombre,
+    texto: (j) => `«¿${j.nombre}? No me suena», han dicho desde el vestuario de ${j.rival.nombre}. Os habéis cruzado ${j.rival.v + j.rival.d === 1 ? "una vez" : `${j.rival.v + j.rival.d} veces`}.`,
     opciones: [
       op("Contestar con un vídeo de tus mejores puntos",
-        bien(55, { reputacion: 6, moral: 3 }, "Dos millones de visitas. Ahora ya le suenas."),
-        mal(45, { reputacion: -2, moral: -2 }, "Contesta con otro vídeo. El suyo es mejor.")),
+        bien(55, { reputacion: 6, moral: 3 }, "Dos millones de visitas. Ahora ya les suenas."),
+        mal(45, { reputacion: -2, moral: -2 }, "Contestan con otro vídeo. El suyo es mejor.")),
       op("Guardártelo para la pista",
         bien(100, { ataque: 1, defensa: 1, moral: 1 }, "Pegas el recorte en la taquilla.")),
     ] },
-  { id: "rival_ayuda", titulo: "Tu rival", unaVez: true, si: (j) => j.rival && j.rival.v + j.rival.d >= 2,
-    texto: (j) => `${j.rival.nombre} se queda en el suelo en pleno partido, con las manos en la rodilla. La jugada sigue.`,
+  { id: "rival_ayuda", titulo: "Juego limpio", unaVez: true, si: (j) => j.rival && j.rival.nombre !== j.club.nombre && j.rival.v + j.rival.d >= 2,
+    texto: (j) => `Partido contra ${j.rival.nombre}. Su mejor atacante se queda en el suelo, con las manos en la rodilla. La jugada sigue.`,
     opciones: [
       op("Parar y pedir asistencia",
         bien(100, { reputacion: 7, liderazgo: 3 }, "Te aprieta la mano sin decir nada. Años de rivalidad en un gesto.", tras("rival_deuda", 2, 4))),
@@ -470,7 +470,7 @@ const CONSECUENCIAS = {
         mal(65, { dinero: -60000, reputacion: -40, moral: -15, liderazgo: -10 }, "Hay más grabaciones. Tu nombre queda manchado para mucho tiempo.")),
     ] },
   rival_deuda: {
-    texto: (j) => `${j.rival.nombre} te llama. Aún recuerda que paraste aquella jugada. «Te debo una. ¿Entrenamos juntos este verano?».`,
+    texto: () => `Te llama aquella estrella del equipo contrario. Aún recuerda que paraste la jugada cuando se lesionó. «Te debo una. ¿Entrenamos juntos este verano?».`,
     opciones: [
       op("Aprender sus trucos",
         bien(100, { ataque: 3, defensa: 3, saque: 2 }, "Sois idénticos en todo menos en la camiseta.")),
@@ -512,9 +512,6 @@ export const JUGADAS_PUESTO = {
   colocador: ["colocacion", "saque", "defensa"],
   libero:    ["recepcion", "defensa", "defensa"],
 };
-
-/* Apellidos inventados para los rivales: sin género ni jugadores reales. */
-export const RIVALES = ["Varga", "Lindqvist", "Okonkwo", "Marchetti", "Kowalczyk", "Takeda", "Ferreira", "Dragović", "Beaumont", "Arrieta", "Novák", "Salcedo", "Haugen", "Moreau", "Petrov", "Santoro", "Aguirre", "Nakamura", "Yilmaz", "Costa", "Zielinski", "Bergström", "Keller", "Mbaye"];
 
 /* Titulares de prensa para el resumen: el primero que encaja, al azar. */
 export const TITULARES = [
