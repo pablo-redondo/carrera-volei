@@ -79,6 +79,17 @@ como la de los dorsales. Sin tarjetas, sin degradados de relleno y sin plantilla
   Los logros conseguidos destacan y los que faltan ocupan poco.
 - **Al compartir el enlace** sale una tarjeta con imagen y descripción.
 
+## Cómo lo hice
+
+Dirigiendo a una IA, Claude, que por eso figura como coautor en los commits.
+
+- **Lo que decidí yo.** Hacerlo sin framework y con las reglas separadas de la pantalla, para
+  que añadir un país fuera tocar solo datos. No usar escudos ni marcas reales. Que la partida
+  cupiera siempre en la ventana, sin scroll.
+- **Lo que hizo la IA.** Proponer soluciones y escribir la mayor parte del código.
+- **Cómo lo comprobé.** Reviso cada cambio: si no entiendo por qué está una línea, no se sube.
+  Este proyecto no tiene tests automáticos, así que se comprueba jugando.
+
 ## En local
 
 Los módulos de JavaScript no cargan abriendo el archivo directamente, así que hace falta
